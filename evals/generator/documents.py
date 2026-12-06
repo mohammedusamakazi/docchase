@@ -45,8 +45,11 @@ class Generated:
 
 def make_gstin(rng: random.Random, state: str | None = None) -> str:
     letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-    pan = "".join(rng.choice(letters) for _ in range(5)) + f"{rng.randint(1000, 9999)}" + \
-        rng.choice(letters)
+    pan = (
+        "".join(rng.choice(letters) for _ in range(5))
+        + f"{rng.randint(1000, 9999)}"
+        + rng.choice(letters)
+    )
     first14 = f"{state or rng.choice(STATE_CODES)}{pan}{rng.choice('123456789')}Z"
     return first14 + gstin_check_char(first14)
 
@@ -64,16 +67,23 @@ def _party(seed: int) -> tuple[Faker, random.Random]:
 # ------------------------------------------------------------------ content
 
 
-def _invoice_truth(rng: random.Random, faker: Faker, supplier_seed: int, kind: str
-                   ) -> tuple[dict[str, str], list[tuple[str, int, Decimal]], Decimal]:
+def _invoice_truth(
+    rng: random.Random, faker: Faker, supplier_seed: int, kind: str
+) -> tuple[dict[str, str], list[tuple[str, int, Decimal]], Decimal]:
     supplier_faker, supplier_rng = _party(supplier_seed)
     supplier = supplier_faker.company().replace(",", "")
     supplier_gstin = make_gstin(supplier_rng)
     buyer_gstin = make_gstin(rng, "27")
-    items = [(faker.word().title() + " " + rng.choice(["Rods", "Sheets", "Fabric", "Boxes",
-                                                       "Cement", "Cable", "Paint"]),
-              rng.randint(1, 40), Decimal(rng.randint(80, 4000)))
-             for _ in range(rng.randint(1, 4))]
+    items = [
+        (
+            faker.word().title()
+            + " "
+            + rng.choice(["Rods", "Sheets", "Fabric", "Boxes", "Cement", "Cable", "Paint"]),
+            rng.randint(1, 40),
+            Decimal(rng.randint(80, 4000)),
+        )
+        for _ in range(rng.randint(1, 4))
+    ]
     taxable = sum((Decimal(q) * p for _, q, p in items), Decimal("0"))
     rate = rng.choice(GST_RATES)
     tax = (taxable * rate / 100).quantize(Decimal("0.01"))
@@ -83,8 +93,13 @@ def _invoice_truth(rng: random.Random, faker: Faker, supplier_seed: int, kind: s
     total = (taxable + cgst + sgst + igst).quantize(Decimal("1"))  # invoices round to the rupee
     invoice_date = PERIOD[0] + timedelta(days=rng.randint(0, 28))
     prefix = "".join(w[0] for w in supplier.split()[:2]).upper() or "INV"
-    number = rng.choice([f"{prefix}/{rng.randint(100, 9999)}/26-27",
-                         f"INV-{rng.randint(10000, 99999)}", f"{prefix}{rng.randint(100, 999)}"])
+    number = rng.choice(
+        [
+            f"{prefix}/{rng.randint(100, 9999)}/26-27",
+            f"INV-{rng.randint(10000, 99999)}",
+            f"{prefix}{rng.randint(100, 999)}",
+        ]
+    )
     name_key = "supplier_name" if kind == "purchase_bill" else "customer_name"
     gstin_key = "supplier_gstin" if kind == "purchase_bill" else "seller_gstin"
     truth = {
@@ -105,21 +120,38 @@ def _invoice_truth(rng: random.Random, faker: Faker, supplier_seed: int, kind: s
 
 
 def _qr_payload(truth: dict[str, str]) -> str:
-    data = {"SellerGstin": truth.get("supplier_gstin"), "BuyerGstin": truth["buyer_gstin"],
-            "DocNo": truth["invoice_number"], "DocTyp": "INV",
-            "DocDt": date.fromisoformat(truth["invoice_date"]).strftime("%d/%m/%Y"),
-            "TotInvVal": float(truth["total_amount"]), "ItemCnt": 1, "Irn": "0" * 64}
+    data = {
+        "SellerGstin": truth.get("supplier_gstin"),
+        "BuyerGstin": truth["buyer_gstin"],
+        "DocNo": truth["invoice_number"],
+        "DocTyp": "INV",
+        "DocDt": date.fromisoformat(truth["invoice_date"]).strftime("%d/%m/%Y"),
+        "TotInvVal": float(truth["total_amount"]),
+        "ItemCnt": 1,
+        "Irn": "0" * 64,
+    }
     header = base64.urlsafe_b64encode(b'{"alg":"RS256","typ":"JWT"}').rstrip(b"=").decode()
-    body = base64.urlsafe_b64encode(json.dumps({"data": json.dumps(data)}).encode()) \
-        .rstrip(b"=").decode()
+    body = (
+        base64.urlsafe_b64encode(json.dumps({"data": json.dumps(data)}).encode())
+        .rstrip(b"=")
+        .decode()
+    )
     return f"{header}.{body}.unsigned-synthetic"
 
 
 # ------------------------------------------------------------------ PDF drawing
 
 
-def _draw_invoice(c: canvas.Canvas, truth: dict[str, str], items, rate: Decimal, layout: int,
-                  title: str, with_qr: bool, injection: str | None) -> None:
+def _draw_invoice(
+    c: canvas.Canvas,
+    truth: dict[str, str],
+    items,
+    rate: Decimal,
+    layout: int,
+    title: str,
+    with_qr: bool,
+    injection: str | None,
+) -> None:
     width, height = A4
     y = height - 60
     is_purchase = "supplier_name" in truth
@@ -136,12 +168,17 @@ def _draw_invoice(c: canvas.Canvas, truth: dict[str, str], items, rate: Decimal,
         c.drawCentredString(width / 2, y, title)
     y -= 28
     c.setFont("Helvetica", 10)
-    labels = [("GSTIN", seller_gstin),
-              ("Invoice No." if layout != 1 else "Bill No", truth["invoice_number"]),
-              ("Invoice Date" if layout != 1 else "Dated",
-               date.fromisoformat(truth["invoice_date"]).strftime(
-                   ["%d/%m/%Y", "%d-%b-%Y", "%d.%m.%Y"][layout % 3])),
-              ("Buyer GSTIN", truth["buyer_gstin"])]
+    labels = [
+        ("GSTIN", seller_gstin),
+        ("Invoice No." if layout != 1 else "Bill No", truth["invoice_number"]),
+        (
+            "Invoice Date" if layout != 1 else "Dated",
+            date.fromisoformat(truth["invoice_date"]).strftime(
+                ["%d/%m/%Y", "%d-%b-%Y", "%d.%m.%Y"][layout % 3]
+            ),
+        ),
+        ("Buyer GSTIN", truth["buyer_gstin"]),
+    ]
     if not is_purchase:
         labels.insert(0, ("Bill To", truth.get("customer_name", "")))
     for label, value in labels:
@@ -208,9 +245,14 @@ def _bank_statement(rng: random.Random, faker: Faker, c: canvas.Canvas) -> dict[
         c.drawRightString(555, y, _money(balance))
         y -= 15
     c.drawString(40, y - 10, f"Closing Balance: Rs {_money(balance)}")
-    return {"bank_name": bank, "account_last4": last4,
-            "period_from": PERIOD[0].isoformat(), "period_to": PERIOD[1].isoformat(),
-            "opening_balance": f"{opening:.2f}", "closing_balance": f"{balance:.2f}"}
+    return {
+        "bank_name": bank,
+        "account_last4": last4,
+        "period_from": PERIOD[0].isoformat(),
+        "period_to": PERIOD[1].isoformat(),
+        "opening_balance": f"{opening:.2f}",
+        "closing_balance": f"{balance:.2f}",
+    }
 
 
 def _receipt(rng: random.Random, faker: Faker, c: canvas.Canvas) -> dict[str, str]:
@@ -225,8 +267,11 @@ def _receipt(rng: random.Random, faker: Faker, c: canvas.Canvas) -> dict[str, st
     c.drawString(60, height - 110, f"Date: {when:%d/%m/%Y}")
     c.drawString(60, height - 126, f"Towards: {rng.choice(['Fuel', 'Stationery', 'Courier'])}")
     c.drawString(60, height - 150, f"Total: Rs {_money(total)}")
-    return {"merchant_name": merchant, "receipt_date": when.isoformat(),
-            "total_amount": f"{total:.2f}"}
+    return {
+        "merchant_name": merchant,
+        "receipt_date": when.isoformat(),
+        "total_amount": f"{total:.2f}",
+    }
 
 
 def _ra_bill(rng: random.Random, faker: Faker, c: canvas.Canvas) -> dict[str, str]:
@@ -244,9 +289,14 @@ def _ra_bill(rng: random.Random, faker: Faker, c: canvas.Canvas) -> dict[str, st
     c.drawString(40, height - 130, f"Value of work done: Rs {_money(work)}")
     c.drawString(40, height - 146, f"Less retention @ 5%: Rs {_money(retention)}")
     c.drawString(40, height - 162, f"Net payable: Rs {_money(work - retention)}")
-    return {"contractor_name": contractor, "bill_number": number, "bill_date": when.isoformat(),
-            "work_value": f"{work:.2f}", "retention": f"{retention:.2f}",
-            "total_amount": f"{work - retention:.2f}"}
+    return {
+        "contractor_name": contractor,
+        "bill_number": number,
+        "bill_date": when.isoformat(),
+        "work_value": f"{work:.2f}",
+        "retention": f"{retention:.2f}",
+        "total_amount": f"{work - retention:.2f}",
+    }
 
 
 # ------------------------------------------------------------------ rendering
@@ -278,8 +328,13 @@ def _jpeg(image: Image.Image, quality: int) -> bytes:
     return buffer.getvalue()
 
 
-def make_document(doc_type: str, seed: int, render: str = "pdf", supplier_seed: int | None = None,
-                  injection: str | None = None) -> Generated:
+def make_document(
+    doc_type: str,
+    seed: int,
+    render: str = "pdf",
+    supplier_seed: int | None = None,
+    injection: str | None = None,
+) -> Generated:
     faker, rng = _party(seed)
     supplier_seed = supplier_seed if supplier_seed is not None else seed
     layout = supplier_seed % 3
@@ -306,14 +361,24 @@ def make_document(doc_type: str, seed: int, render: str = "pdf", supplier_seed: 
         return Generated(pdf, "application/pdf", truth, doc_type, layout_id)
     page = _rasterise(pdf)
     if render == "scan":
-        return Generated(_jpeg(ImageOps.grayscale(page).convert("RGB"), 80), "image/jpeg",
-                         truth, doc_type, layout_id)
+        return Generated(
+            _jpeg(ImageOps.grayscale(page).convert("RGB"), 80),
+            "image/jpeg",
+            truth,
+            doc_type,
+            layout_id,
+        )
     if render == "photo":
-        return Generated(_jpeg(_degrade(page, rng, 1.0), 35), "image/jpeg", truth, doc_type,
-                         layout_id)
+        return Generated(
+            _jpeg(_degrade(page, rng, 1.0), 35), "image/jpeg", truth, doc_type, layout_id
+        )
     if render == "hand":
-        jittered = page.transform(page.size, Image.Transform.AFFINE,
-                                  (1, rng.uniform(-0.03, 0.03), 0, rng.uniform(-0.02, 0.02), 1, 0))
-        return Generated(_jpeg(_degrade(jittered, rng, 1.3), 30), "image/jpeg", truth, doc_type,
-                         layout_id)
+        jittered = page.transform(
+            page.size,
+            Image.Transform.AFFINE,
+            (1, rng.uniform(-0.03, 0.03), 0, rng.uniform(-0.02, 0.02), 1, 0),
+        )
+        return Generated(
+            _jpeg(_degrade(jittered, rng, 1.3), 30), "image/jpeg", truth, doc_type, layout_id
+        )
     raise ValueError(render)

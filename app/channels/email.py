@@ -34,9 +34,14 @@ def parse_email(raw: bytes) -> InboundMessage:
         for part in message.iter_attachments()  # type: ignore[attr-defined]
     ]
     subject = str(message.get("Subject", ""))
-    return InboundMessage(channel="email", external_id=external_id, sender=sender,
-                          text=f"{subject}\n{text}".strip(), received_at=received,
-                          attachments=attachments)
+    return InboundMessage(
+        channel="email",
+        external_id=external_id,
+        sender=sender,
+        text=f"{subject}\n{text}".strip(),
+        received_at=received,
+        attachments=attachments,
+    )
 
 
 class EmailChannel:
@@ -78,8 +83,9 @@ class EmailChannel:
             raise ChannelError(f"SMTP send failed: {exc}") from exc
         return str(message["Message-ID"])
 
-    def send_template(self, to: str, template_name: str, language: str, params: list[str],
-                      rendered_text: str) -> str:
+    def send_template(
+        self, to: str, template_name: str, language: str, params: list[str], rendered_text: str
+    ) -> str:
         return self._send(to, "Reminder", rendered_text)
 
     def send_text(self, to: str, text: str) -> str:

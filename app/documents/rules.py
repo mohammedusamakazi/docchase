@@ -1,9 +1,9 @@
 """Independent, rule-based reading of critical fields from the document text.
 
 This is the second opinion for the confidence score. It does not try to be clever: it collects the
-*candidates* a careful clerk would look at (every valid GSTIN, every date, the number printed next to
-"Total", "CGST", ...). A model value that matches a candidate is corroborated; one that matches
-nothing is not.
+*candidates* a careful clerk would look at (every valid GSTIN, every date, the number printed
+next to "Total", "CGST", ...). A model value that matches a candidate is corroborated; one
+that matches nothing is not.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ _DATE = re.compile(
 _NUMBER = r"(?:Rs\.?|INR|₹)?\s*([\d,]+(?:\.\d{1,2})?)"
 _LABELS: dict[str, str] = {
     "total_amount": r"(?:grand\s+total|total\s+amount|amount\s+payable|invoice\s+total|"
-                    r"net\s+payable|total)",
+    r"net\s+payable|total)",
     "taxable_value": r"(?:taxable\s+value|taxable\s+amount|sub\s*-?\s*total)",
     "cgst": r"cgst(?:\s*@?\s*[\d.]+\s*%)?",
     "sgst": r"(?:sgst|utgst)(?:\s*@?\s*[\d.]+\s*%)?",
@@ -31,8 +31,9 @@ _LABELS: dict[str, str] = {
 }
 _NUMBER_LABELS = {
     "invoice_number": r"(?:invoice|inv|bill|tax\s+invoice)\s*(?:no|number|#)\.?\s*[:\-]?\s*"
-                      r"([A-Z0-9][A-Z0-9/\-]{1,30})",
-    "bill_number": r"(?:ra\s+bill|bill)\s*(?:no|number|#)\.?\s*[:\-]?\s*([A-Z0-9][A-Z0-9/\-]{1,30})",
+    r"([A-Z0-9][A-Z0-9/\-]{1,30})",
+    "bill_number": r"(?:ra\s+bill|bill)\s*(?:no|number|#)\.?\s*[:\-]?\s*"
+    r"([A-Z0-9][A-Z0-9/\-]{1,30})",
     "challan_number": r"(?:challan|dc)\s*(?:no|number|#)\.?\s*[:\-]?\s*([A-Z0-9][A-Z0-9/\-]{1,30})",
 }
 
@@ -45,8 +46,14 @@ def candidates(text: str) -> dict[str, set[str]]:
         found[name] = set(gstins)
 
     dates = {d.isoformat() for raw in _DATE.findall(text) if (d := parse_date(raw))}
-    for name in ("invoice_date", "receipt_date", "bill_date", "challan_date", "period_from",
-                 "period_to"):
+    for name in (
+        "invoice_date",
+        "receipt_date",
+        "bill_date",
+        "challan_date",
+        "period_from",
+        "period_to",
+    ):
         found[name] = set(dates)
 
     for name, label in _LABELS.items():
@@ -70,8 +77,11 @@ def grounded(name: str, value: str, text: str) -> bool:
         return False
     target = normalise(name, value)
     if parse_amount(value) is not None and re.fullmatch(r"[\d.,₹\s-]+|Rs\.?.*|INR.*", value):
-        numbers = {f"{a:.2f}" for raw in re.findall(r"[\d,]+(?:\.\d{1,2})?", text)
-                   if (a := parse_amount(raw)) is not None}
+        numbers = {
+            f"{a:.2f}"
+            for raw in re.findall(r"[\d,]+(?:\.\d{1,2})?", text)
+            if (a := parse_amount(raw)) is not None
+        }
         return target in numbers
     if parse_date(value):
         dates = {d.isoformat() for raw in _DATE.findall(text) if (d := parse_date(raw))}

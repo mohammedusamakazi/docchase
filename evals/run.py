@@ -43,8 +43,9 @@ def router_for(profile: dict[str, Any]) -> ModelRouter:
     return ModelRouter(None, settings)
 
 
-def check(metrics: dict[str, Any], gates: dict[str, Any], baseline: dict[str, Any],
-          max_regression: float) -> list[str]:
+def check(
+    metrics: dict[str, Any], gates: dict[str, Any], baseline: dict[str, Any], max_regression: float
+) -> list[str]:
     failures = []
     for path, rule in gates.items():
         suite, name = path.split(".", 1)
@@ -70,9 +71,12 @@ def markdown(profile: str, metrics: dict[str, Any], failures: list[str], seconds
                 lines.append(f"| {suite} | {name} | {value} |")
     rounds = metrics.get("documents", {}).get("auto_accept_rate_by_round")
     if rounds:
-        lines += ["", "Auto-accept rate by document number from the same supplier (track record "
-                      "builds as staff confirm documents): " +
-                  ", ".join(f"#{int(k) + 1}: {v:.0%}" for k, v in rounds.items())]
+        lines += [
+            "",
+            "Auto-accept rate by document number from the same supplier (track record "
+            "builds as staff confirm documents): "
+            + ", ".join(f"#{int(k) + 1}: {v:.0%}" for k, v in rounds.items()),
+        ]
     lines += ["", "**Gates:** " + ("all passed" if not failures else "FAILED"), ""]
     lines += [f"- {f}" for f in failures]
     lines += ["", f"_Ran in {seconds / 60:.1f} min._"]
@@ -96,8 +100,9 @@ def main() -> int:
         docs: dict[str, Any] = {}
         records: list[dict[str, Any]] = []
         for preset in profile["presets"]:
-            result = suites.documents_suite(router, preset, profile["suppliers"],
-                                            profile["documents_per_supplier"])
+            result = suites.documents_suite(
+                router, preset, profile["suppliers"], profile["documents_per_supplier"]
+            )
             records += result.pop("_records")
             docs[preset] = result
         metrics["documents"] = _merge(docs)
@@ -106,14 +111,17 @@ def main() -> int:
         metrics["replies"] = suites.replies_suite(router)
     if "adversarial" in selected:
         metrics["adversarial"] = suites.adversarial_suite(router)
-    metrics["cost"] = {"model_calls": len(router.calls),
-                       "cloud_cost_usd": round(sum(c.cost_usd for c in router.calls), 4)}
+    metrics["cost"] = {
+        "model_calls": len(router.calls),
+        "cloud_cost_usd": round(sum(c.cost_usd or 0.0 for c in router.calls), 4),
+    }
 
     baseline_path = ROOT / "baseline.json"
     baseline = json.loads(baseline_path.read_text()) if baseline_path.exists() else {}
     gates = {k: v for k, v in profile["gates"].items() if k.split(".")[0] in metrics}
-    failures = check(metrics, gates, baseline.get(args.profile, {}),
-                     float(config.get("max_regression", 0.02)))
+    failures = check(
+        metrics, gates, baseline.get(args.profile, {}), float(config.get("max_regression", 0.02))
+    )
     report = markdown(args.profile, metrics, failures, time.monotonic() - started)
 
     OUT.mkdir(exist_ok=True)
@@ -124,9 +132,10 @@ def main() -> int:
             handle.write(report + "\n")
     print(report)
     if args.update_baseline and not failures:
-        baseline[args.profile] = {s: {k: v for k, v in m.items()
-                                      if isinstance(v, (int, float))}
-                                  for s, m in metrics.items()}
+        baseline[args.profile] = {
+            s: {k: v for k, v in m.items() if isinstance(v, (int, float))}
+            for s, m in metrics.items()
+        }
         baseline_path.write_text(json.dumps(baseline, indent=2) + "\n")
     return 1 if failures else 0
 
@@ -135,12 +144,18 @@ def _merge(per_preset: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """Overall document metrics weighted by document count, plus per-preset detail."""
     total = sum(m["documents"] for m in per_preset.values())
     merged: dict[str, Any] = {"documents": total}
-    for key in ("doc_type_accuracy", "field_accuracy", "critical_field_accuracy",
-                "auto_accept_rate"):
+    for key in (
+        "doc_type_accuracy",
+        "field_accuracy",
+        "critical_field_accuracy",
+        "auto_accept_rate",
+    ):
         merged[key] = round(sum(m[key] * m["documents"] for m in per_preset.values()) / total, 4)
     auto = sum(m["auto_accepted_critical_fields"] for m in per_preset.values())
-    errors = sum(m["auto_accepted_critical_error_rate"] * m["auto_accepted_critical_fields"]
-                 for m in per_preset.values())
+    errors = sum(
+        m["auto_accepted_critical_error_rate"] * m["auto_accepted_critical_fields"]
+        for m in per_preset.values()
+    )
     merged["auto_accepted_critical_fields"] = auto
     merged["auto_accepted_critical_error_rate"] = round(errors / auto, 4) if auto else 0.0
     rounds: dict[str, list[float]] = {}

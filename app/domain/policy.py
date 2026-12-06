@@ -1,8 +1,8 @@
 """Policy engine: the code-enforced gate between a proposal and the outside world.
 
 The model never decides whether something happens. It proposes; this module decides, using only
-facts the system holds (autonomy level, limits, consent, confidence, case state) and returns a reason
-that is written to the audit log.
+facts the system holds (autonomy level, limits, consent, confidence, case state), and returns a
+reason that is written to the audit log.
 """
 
 from __future__ import annotations

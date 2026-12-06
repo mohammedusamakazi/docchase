@@ -95,8 +95,9 @@ class ReplyAgent:
         self.router = router
         self.tools = tools
 
-    def interpret(self, message: str, context: str, valid_item_codes: set[str]
-                  ) -> tuple[ReplyInterpretation, AgentTrace]:
+    def interpret(
+        self, message: str, context: str, valid_item_codes: set[str]
+    ) -> tuple[ReplyInterpretation, AgentTrace]:
         trace = AgentTrace()
         try:
             data = self._loop(message, context, trace, cloud=False)
@@ -115,13 +116,24 @@ class ReplyAgent:
     def _loop(self, message: str, context: str, trace: AgentTrace, cloud: bool) -> dict[str, Any]:
         observations: list[str] = []
         for _ in range(MAX_TOOL_CALLS + 1):
-            prompt = "\n".join([
-                "<case_context>", context, "</case_context>",
-                *[f"<tool_result>\n{o}\n</tool_result>" for o in observations],
-                "<message>", message, "</message>",
-            ])
-            request = ModelRequest(purpose="interpret", system=SYSTEM_PROMPT, prompt=prompt,
-                                   schema=STEP_SCHEMA, max_tokens=2000)
+            prompt = "\n".join(
+                [
+                    "<case_context>",
+                    context,
+                    "</case_context>",
+                    *[f"<tool_result>\n{o}\n</tool_result>" for o in observations],
+                    "<message>",
+                    message,
+                    "</message>",
+                ]
+            )
+            request = ModelRequest(
+                purpose="interpret",
+                system=SYSTEM_PROMPT,
+                prompt=prompt,
+                schema=STEP_SCHEMA,
+                max_tokens=2000,
+            )
             result = self.router.cloud(request) if cloud else self.router.local(request)
             data = result.data
             trace.steps.append({"step": data.get("step"), "tool": data.get("tool")})
@@ -134,8 +146,7 @@ class ReplyAgent:
         raise ModelError("agent did not finish within the tool-call limit")
 
     @staticmethod
-    def _to_interpretation(data: dict[str, Any], valid_item_codes: set[str]
-                           ) -> ReplyInterpretation:
+    def _to_interpretation(data: dict[str, Any], valid_item_codes: set[str]) -> ReplyInterpretation:
         intents: list[InterpretedIntent] = []
         for raw in data.get("intents", []):
             try:
@@ -143,13 +154,15 @@ class ReplyAgent:
             except ValueError:
                 continue
             amount = parse_amount(raw.get("amount") or None)
-            intents.append(InterpretedIntent(
-                intent=intent,
-                confidence=max(0.0, min(1.0, float(raw.get("confidence", 0.0)))),
-                amount=amount if amount and amount > Decimal("0") else None,
-                date=parse_date(raw.get("date") or None),
-                item_codes=[c for c in raw.get("item_codes", []) if c in valid_item_codes],
-            ))
+            intents.append(
+                InterpretedIntent(
+                    intent=intent,
+                    confidence=max(0.0, min(1.0, float(raw.get("confidence", 0.0)))),
+                    amount=amount if amount and amount > Decimal("0") else None,
+                    date=parse_date(raw.get("date") or None),
+                    item_codes=[c for c in raw.get("item_codes", []) if c in valid_item_codes],
+                )
+            )
         if not intents:
             intents = [InterpretedIntent(intent=Intent.UNCLEAR, confidence=0.0)]
         return ReplyInterpretation(

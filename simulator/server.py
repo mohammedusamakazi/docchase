@@ -75,8 +75,9 @@ _load()
 def _render_template(body: dict[str, Any]) -> str:
     template = body["template"]
     spec = state.templates.get(template["name"])
-    params = [p.get("text", "") for c in template.get("components", [])
-              for p in c.get("parameters", [])]
+    params = [
+        p.get("text", "") for c in template.get("components", []) for p in c.get("parameters", [])
+    ]
     if not spec:
         return f"[template {template['name']}] " + " | ".join(params)
     language = template.get("language", {}).get("code", "en")
@@ -97,10 +98,14 @@ async def send_message(version: str, phone_id: str, request: Request) -> dict[st
     else:
         raise HTTPException(400, "unsupported message type")
     message_id = f"wamid.SIMOUT{next(_ids)}"
-    state.messages.append(ChatMessage(message_id, "out", "+" + str(body["to"]).lstrip("+"),
-                                      text, time.time()))
-    return {"messaging_product": "whatsapp", "contacts": [{"wa_id": body["to"]}],
-            "messages": [{"id": message_id}]}
+    state.messages.append(
+        ChatMessage(message_id, "out", "+" + str(body["to"]).lstrip("+"), text, time.time())
+    )
+    return {
+        "messaging_product": "whatsapp",
+        "contacts": [{"wa_id": body["to"]}],
+        "messages": [{"id": message_id}],
+    }
 
 
 @app.get("/media/{media_id}")
@@ -115,17 +120,35 @@ def media_bytes(media_id: str) -> Response:
 
 
 def _webhook_payload(phone: str, message: dict[str, Any]) -> dict[str, Any]:
-    return {"object": "whatsapp_business_account", "entry": [{"id": "SIM", "changes": [{
-        "field": "messages",
-        "value": {"messaging_product": "whatsapp",
-                  "contacts": [{"wa_id": phone.lstrip("+")}],
-                  "messages": [{"from": phone.lstrip("+"), "timestamp": str(int(time.time())),
-                                **message}]},
-    }]}]}
+    return {
+        "object": "whatsapp_business_account",
+        "entry": [
+            {
+                "id": "SIM",
+                "changes": [
+                    {
+                        "field": "messages",
+                        "value": {
+                            "messaging_product": "whatsapp",
+                            "contacts": [{"wa_id": phone.lstrip("+")}],
+                            "messages": [
+                                {
+                                    "from": phone.lstrip("+"),
+                                    "timestamp": str(int(time.time())),
+                                    **message,
+                                }
+                            ],
+                        },
+                    }
+                ],
+            }
+        ],
+    }
 
 
-async def deliver(phone: str, text: str = "", file: tuple[str, bytes, str] | None = None
-                  ) -> dict[str, Any]:
+async def deliver(
+    phone: str, text: str = "", file: tuple[str, bytes, str] | None = None
+) -> dict[str, Any]:
     """Send a message from a phone to the business, as Meta's webhook would."""
     message_id = f"wamid.SIMIN{next(_ids)}"
     media_id = None
@@ -133,30 +156,45 @@ async def deliver(phone: str, text: str = "", file: tuple[str, bytes, str] | Non
         filename, data, mime = file
         media_id = f"media{next(_ids)}"
         state.media[media_id] = (data, mime)
-        kind = "audio" if mime.startswith("audio/") else \
-            "image" if mime.startswith("image/") else "document"
-        payload_message: dict[str, Any] = {"id": message_id, "type": kind,
-                                           kind: {"id": media_id, "mime_type": mime,
-                                                  "caption": text, "filename": filename}}
+        kind = (
+            "audio"
+            if mime.startswith("audio/")
+            else "image"
+            if mime.startswith("image/")
+            else "document"
+        )
+        payload_message: dict[str, Any] = {
+            "id": message_id,
+            "type": kind,
+            kind: {"id": media_id, "mime_type": mime, "caption": text, "filename": filename},
+        }
     else:
         payload_message = {"id": message_id, "type": "text", "text": {"body": text}}
-    state.messages.append(ChatMessage(message_id, "in", phone, text, time.time(), media_id,
-                                      file[0] if file else None))
+    state.messages.append(
+        ChatMessage(message_id, "in", phone, text, time.time(), media_id, file[0] if file else None)
+    )
     body = json.dumps(_webhook_payload(phone, payload_message)).encode()
     signature = "sha256=" + hmac.new(APP_SECRET.encode(), body, hashlib.sha256).hexdigest()
     async with httpx.AsyncClient(timeout=60) as client:
-        response = await client.post(APP_WEBHOOK, content=body, headers={
-            "Content-Type": "application/json", "X-Hub-Signature-256": signature})
+        response = await client.post(
+            APP_WEBHOOK,
+            content=body,
+            headers={"Content-Type": "application/json", "X-Hub-Signature-256": signature},
+        )
     return {"id": message_id, "status": response.status_code}
 
 
 @app.post("/sim/send")
-async def sim_send(phone: str = Form(...), text: str = Form(""),
-                   file: UploadFile | None = File(None)) -> dict[str, Any]:
+async def sim_send(
+    phone: str = Form(...), text: str = Form(""), file: UploadFile | None = File(None)
+) -> dict[str, Any]:
     attachment = None
     if file is not None and file.filename:
-        attachment = (file.filename, await file.read(),
-                      file.content_type or "application/octet-stream")
+        attachment = (
+            file.filename,
+            await file.read(),
+            file.content_type or "application/octet-stream",
+        )
     return await deliver(phone, text, attachment)
 
 
@@ -209,5 +247,8 @@ def health() -> dict[str, str]:
 def media_info(version: str, media_id: str) -> dict[str, str]:
     if media_id not in state.media:
         raise HTTPException(404)
-    return {"url": f"{PUBLIC_URL}/media/{media_id}", "mime_type": state.media[media_id][1],
-            "id": media_id}
+    return {
+        "url": f"{PUBLIC_URL}/media/{media_id}",
+        "mime_type": state.media[media_id][1],
+        "id": media_id,
+    }

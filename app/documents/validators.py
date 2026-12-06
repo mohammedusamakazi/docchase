@@ -15,8 +15,16 @@ from app.documents.schemas import AMOUNT_FIELDS, DATE_FIELDS, GSTIN_FIELDS
 
 _GSTIN_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _GSTIN_RE = re.compile(r"^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$")
-GST_RATES = (Decimal("0"), Decimal("0.25"), Decimal("3"), Decimal("5"), Decimal("12"),
-             Decimal("18"), Decimal("28"), Decimal("40"))
+GST_RATES = (
+    Decimal("0"),
+    Decimal("0.25"),
+    Decimal("3"),
+    Decimal("5"),
+    Decimal("12"),
+    Decimal("18"),
+    Decimal("28"),
+    Decimal("40"),
+)
 ROUNDING = Decimal("1.00")  # invoices round to the rupee
 
 
@@ -46,8 +54,17 @@ def parse_amount(value: str | None) -> Decimal | None:
         return None
 
 
-_DATE_FORMATS = ("%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y", "%d.%m.%Y", "%d %b %Y", "%d-%b-%Y",
-                 "%d %B %Y", "%d/%m/%y", "%d-%m-%y")
+_DATE_FORMATS = (
+    "%Y-%m-%d",
+    "%d-%m-%Y",
+    "%d/%m/%Y",
+    "%d.%m.%Y",
+    "%d %b %Y",
+    "%d-%b-%Y",
+    "%d %B %Y",
+    "%d/%m/%y",
+    "%d-%m-%y",
+)
 
 
 def parse_date(value: str | None) -> date | None:
@@ -90,8 +107,13 @@ class CheckResult:
             self.passed.setdefault(name, True)
 
 
-def run_checks(fields: dict[str, str], today: date, *, period: tuple[date, date] | None = None,
-               known_invoice_numbers: set[str] | None = None) -> CheckResult:
+def run_checks(
+    fields: dict[str, str],
+    today: date,
+    *,
+    period: tuple[date, date] | None = None,
+    known_invoice_numbers: set[str] | None = None,
+) -> CheckResult:
     result = CheckResult()
 
     for name in GSTIN_FIELDS & fields.keys():
@@ -128,27 +150,35 @@ def run_checks(fields: dict[str, str], today: date, *, period: tuple[date, date]
         elif igst and (cgst or sgst):
             result.fail(["cgst", "sgst", "igst"], "IGST and CGST/SGST on the same invoice")
         elif taxable > 0 and not _plausible_rate(taxable, cgst + sgst + igst):
-            result.fail(["cgst", "sgst", "igst"], "tax is not a valid GST rate of the taxable value")
+            result.fail(
+                ["cgst", "sgst", "igst"], "tax is not a valid GST rate of the taxable value"
+            )
         else:
             result.ok([f for f in tax_fields if f in fields])
 
     work, retention = amounts.get("work_value"), amounts.get("retention")
     if work is not None and total is not None and retention is not None:
         if abs(work - retention - total) > ROUNDING:
-            result.fail(["work_value", "retention", "total_amount"],
-                        "work value minus retention does not equal the amount payable")
+            result.fail(
+                ["work_value", "retention", "total_amount"],
+                "work value minus retention does not equal the amount payable",
+            )
         else:
             result.ok(["work_value", "retention", "total_amount"])
 
     if period and {"period_from", "period_to"} <= fields.keys():
         start, end = parse_date(fields["period_from"]), parse_date(fields["period_to"])
         if start and end and (start > period[0] or end < period[1]):
-            result.fail(["period_from", "period_to"],
-                        "statement does not cover the whole requested period")
+            result.fail(
+                ["period_from", "period_to"], "statement does not cover the whole requested period"
+            )
 
     number = fields.get("invoice_number") or fields.get("bill_number")
-    if number and known_invoice_numbers and normalise("invoice_number", number) in \
-            known_invoice_numbers:
+    if (
+        number
+        and known_invoice_numbers
+        and normalise("invoice_number", number) in known_invoice_numbers
+    ):
         name = "invoice_number" if "invoice_number" in fields else "bill_number"
         result.fail([name], "duplicate: this number was already received from this party")
 

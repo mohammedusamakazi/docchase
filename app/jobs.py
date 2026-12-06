@@ -19,11 +19,14 @@ from app.models import Job
 MAX_ATTEMPTS = 5
 
 
-def enqueue(session: Session, kind: str, payload: dict[str, Any], run_at: datetime,
-            dedupe_key: str | None = None) -> Job | None:
-    if dedupe_key and session.execute(
-        select(Job.id).where(Job.dedupe_key == dedupe_key)
-    ).first():
+def enqueue(
+    session: Session,
+    kind: str,
+    payload: dict[str, Any],
+    run_at: datetime,
+    dedupe_key: str | None = None,
+) -> Job | None:
+    if dedupe_key and session.execute(select(Job.id).where(Job.dedupe_key == dedupe_key)).first():
         return None
     job = Job(kind=kind, payload=payload, run_at=run_at, dedupe_key=dedupe_key)
     session.add(job)
@@ -32,13 +35,15 @@ def enqueue(session: Session, kind: str, payload: dict[str, Any], run_at: dateti
 
 
 def claim(session: Session, now: datetime, limit: int = 5) -> list[Job]:
-    jobs = list(session.execute(
-        select(Job)
-        .where(Job.status == "queued", Job.run_at <= now)
-        .order_by(Job.run_at, Job.id)
-        .limit(limit)
-        .with_for_update(skip_locked=True)
-    ).scalars())
+    jobs = list(
+        session.execute(
+            select(Job)
+            .where(Job.status == "queued", Job.run_at <= now)
+            .order_by(Job.run_at, Job.id)
+            .limit(limit)
+            .with_for_update(skip_locked=True)
+        ).scalars()
+    )
     for job in jobs:
         job.status = "running"
         job.attempts += 1

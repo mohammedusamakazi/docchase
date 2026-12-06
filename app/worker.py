@@ -59,24 +59,38 @@ def run_once() -> int:
                 jobs.complete(job)
                 done += 1
             except Exception as exc:  # any failure: record, retry later, then hand to a person
-                log.error("job_failed", job=job.id, kind=job.kind, error=str(exc),
-                          trace=traceback.format_exc(limit=5))
+                log.error(
+                    "job_failed",
+                    job=job.id,
+                    kind=job.kind,
+                    error=str(exc),
+                    trace=traceback.format_exc(limit=5),
+                )
                 if not jobs.fail(job, str(exc), svc.now):
                     _escalate_failed(svc, job)
     return done
 
 
 def _escalate_failed(svc, job: Job) -> None:  # type: ignore[no-untyped-def]
-    audit.record(svc.session, actor="system", event="job_failed", entity="job",
-                 entity_id=job.id, data={"kind": job.kind, "error": job.last_error},
-                 now=svc.now)
+    audit.record(
+        svc.session,
+        actor="system",
+        event="job_failed",
+        entity="job",
+        entity_id=job.id,
+        data={"kind": job.kind, "error": job.last_error},
+        now=svc.now,
+    )
     message_id = job.payload.get("message_id")
     message = svc.session.get(Message, message_id) if message_id else None
     if message is not None and message.case_id is not None:
-        propose(svc, Escalate(case_id=message.case_id,
-                              reason=f"could not process message {message.id}"),
-                key=f"escalate:job:{job.id}", source="orchestrator",
-                rationale="processing failed after retries")
+        propose(
+            svc,
+            Escalate(case_id=message.case_id, reason=f"could not process message {message.id}"),
+            key=f"escalate:job:{job.id}",
+            source="orchestrator",
+            rationale="processing failed after retries",
+        )
 
 
 def main() -> None:

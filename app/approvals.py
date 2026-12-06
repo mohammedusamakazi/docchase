@@ -49,13 +49,22 @@ def request_owner_approval(svc: Services, proposal: Proposal) -> None:
     slots = {"summary": describe(proposal), "code": proposal.short_code or ""}
     try:
         svc.channel("whatsapp").send_template(
-            owner_phone, spec.whatsapp_name, "en", [slots[p] for p in spec.params],
+            owner_phone,
+            spec.whatsapp_name,
+            "en",
+            [slots[p] for p in spec.params],
             spec.render("en", slots),
         )
     except ChannelError as exc:
-        audit.record(svc.session, actor="system", event="approval_request_failed",
-                     entity="proposal", entity_id=proposal.id, data={"error": str(exc)},
-                     now=svc.now)
+        audit.record(
+            svc.session,
+            actor="system",
+            event="approval_request_failed",
+            entity="proposal",
+            entity_id=proposal.id,
+            data={"error": str(exc)},
+            now=svc.now,
+        )
 
 
 def _check_role(proposal: Proposal, user: User) -> None:
@@ -63,8 +72,13 @@ def _check_role(proposal: Proposal, user: User) -> None:
         raise ApprovalError("this action needs the owner's approval")
 
 
-def decide(svc: Services, proposal: Proposal, user: User, approve: bool,
-           edited_payload: dict[str, Any] | None = None) -> Proposal:
+def decide(
+    svc: Services,
+    proposal: Proposal,
+    user: User,
+    approve: bool,
+    edited_payload: dict[str, Any] | None = None,
+) -> Proposal:
     from app.executor import execute
 
     if proposal.status != "pending":
@@ -73,17 +87,29 @@ def decide(svc: Services, proposal: Proposal, user: User, approve: bool,
     actor = f"user:{user.username}"
     if edited_payload is not None:
         proposal.staff_verdict = "disagree"
-        audit.record(svc.session, actor=actor, event="proposal_edited", entity="proposal",
-                     entity_id=proposal.id, data={"before": proposal.payload,
-                                                  "after": edited_payload}, now=svc.now)
+        audit.record(
+            svc.session,
+            actor=actor,
+            event="proposal_edited",
+            entity="proposal",
+            entity_id=proposal.id,
+            data={"before": proposal.payload, "after": edited_payload},
+            now=svc.now,
+        )
         proposal.payload = edited_payload
     elif proposal.staff_verdict is None:
         proposal.staff_verdict = "agree" if approve else "disagree"
     proposal.status = "approved" if approve else "rejected"
     proposal.decided_by, proposal.decided_at = user.id, svc.now
-    audit.record(svc.session, actor=actor, event="proposal_decided", entity="proposal",
-                 entity_id=proposal.id,
-                 data={"approved": approve, "action": proposal.action_type}, now=svc.now)
+    audit.record(
+        svc.session,
+        actor=actor,
+        event="proposal_decided",
+        entity="proposal",
+        entity_id=proposal.id,
+        data={"approved": approve, "action": proposal.action_type},
+        now=svc.now,
+    )
     if approve:
         execute(svc, proposal, actor=actor)
     return proposal
@@ -109,34 +135,64 @@ def record_verdict(svc: Services, proposal: Proposal, user: User, verdict: str) 
     if verdict not in {"agree", "disagree", "critical"}:
         raise ValueError("verdict must be agree, disagree or critical")
     proposal.staff_verdict = verdict
-    audit.record(svc.session, actor=f"user:{user.username}", event="shadow_verdict",
-                 entity="proposal", entity_id=proposal.id,
-                 data={"verdict": verdict, "action": proposal.action_type}, now=svc.now)
+    audit.record(
+        svc.session,
+        actor=f"user:{user.username}",
+        event="shadow_verdict",
+        entity="proposal",
+        entity_id=proposal.id,
+        data={"verdict": verdict, "action": proposal.action_type},
+        now=svc.now,
+    )
     if verdict == "critical":
         from app import runtime
         from app.domain.actions import Autonomy
 
-        runtime.set_autonomy(svc.session, proposal.action_type, Autonomy.SHADOW, "system",
-                             f"automatic demotion: critical error on proposal {proposal.id}")
+        runtime.set_autonomy(
+            svc.session,
+            proposal.action_type,
+            Autonomy.SHADOW,
+            "system",
+            f"automatic demotion: critical error on proposal {proposal.id}",
+        )
 
 
-def review_document(svc: Services, document: Document, user: User, fields: dict[str, str],
-                    item_code: str | None, accept: bool) -> list[Proposal]:
+def review_document(
+    svc: Services,
+    document: Document,
+    user: User,
+    fields: dict[str, str],
+    item_code: str | None,
+    accept: bool,
+) -> list[Proposal]:
     """Staff checked a document: store corrections, file it, and draft a voucher if configured."""
     from app.proposals import propose
 
     actor = f"user:{user.username}"
     for name, value in fields.items():
         if document.fields.get(name) != value:
-            svc.session.add(Correction(document_id=document.id, layout_key=document.layout_key,
-                                       field=name, model_value=document.fields.get(name),
-                                       corrected_value=value, user_id=user.id,
-                                       created_at=svc.now))
+            svc.session.add(
+                Correction(
+                    document_id=document.id,
+                    layout_key=document.layout_key,
+                    field=name,
+                    model_value=document.fields.get(name),
+                    corrected_value=value,
+                    user_id=user.id,
+                    created_at=svc.now,
+                )
+            )
     document.fields = {**document.fields, **fields}
     document.status = "accepted" if accept else "rejected"
-    audit.record(svc.session, actor=actor, event="document_reviewed", entity="document",
-                 entity_id=document.id, data={"accepted": accept, "corrected": sorted(fields)},
-                 now=svc.now)
+    audit.record(
+        svc.session,
+        actor=actor,
+        event="document_reviewed",
+        entity="document",
+        entity_id=document.id,
+        data={"accepted": accept, "corrected": sorted(fields)},
+        now=svc.now,
+    )
     proposals: list[Proposal] = []
     if not accept or document.case_id is None:
         return proposals
@@ -144,26 +200,46 @@ def review_document(svc: Services, document: Document, user: User, fields: dict[
     if case is None:
         return proposals
     if item_code:
-        item = svc.session.execute(
+        # Validates the item code (raises if it is not on this case).
+        svc.session.execute(
             select(CaseItem).where(CaseItem.case_id == case.id, CaseItem.code == item_code)
         ).scalar_one()
-        proposal = propose(svc, FileDocument(case_id=case.id, document_id=document.id,
-                                             item_code=item_code),
-                           key=f"file:{document.id}:{item_code}:staff", source="staff",
-                           rationale="filed by staff after review", confidence=1.0, actor=actor)
+        proposal = propose(
+            svc,
+            FileDocument(case_id=case.id, document_id=document.id, item_code=item_code),
+            key=f"file:{document.id}:{item_code}:staff",
+            source="staff",
+            rationale="filed by staff after review",
+            confidence=1.0,
+            actor=actor,
+        )
         proposals.append(proposal)
     if document.doc_type in svc.preset.ledger.draft_vouchers_for:
         try:
-            voucher = draft_purchase_voucher(document.fields, case.counterparty.ledger_name,
-                                             svc.preset.ledger)
+            voucher = draft_purchase_voucher(
+                document.fields, case.counterparty.ledger_name, svc.preset.ledger
+            )
         except ConnectorError as exc:
-            audit.record(svc.session, actor="system", event="voucher_not_drafted",
-                         entity="document", entity_id=document.id, data={"reason": str(exc)},
-                         now=svc.now)
+            audit.record(
+                svc.session,
+                actor="system",
+                event="voucher_not_drafted",
+                entity="document",
+                entity_id=document.id,
+                data={"reason": str(exc)},
+                now=svc.now,
+            )
         else:
-            proposals.append(propose(
-                svc, PostVoucher(case_id=case.id, document_id=document.id,
-                                 voucher=voucher.to_dict()),
-                key=f"voucher:{document.id}", source="staff",
-                rationale="voucher drafted from a reviewed document", actor=actor))
+            proposals.append(
+                propose(
+                    svc,
+                    PostVoucher(
+                        case_id=case.id, document_id=document.id, voucher=voucher.to_dict()
+                    ),
+                    key=f"voucher:{document.id}",
+                    source="staff",
+                    rationale="voucher drafted from a reviewed document",
+                    actor=actor,
+                )
+            )
     return proposals

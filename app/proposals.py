@@ -28,8 +28,9 @@ _STATUS = {
 }
 
 
-def _context(svc: Services, action: Action, case: Case | None,
-             confidence: float | None) -> PolicyContext:
+def _context(
+    svc: Services, action: Action, case: Case | None, confidence: float | None
+) -> PolicyContext:
     preset, session = svc.preset, svc.session
     cadence = preset.cadence
     levels = runtime.autonomy_levels(session, preset)
@@ -40,7 +41,8 @@ def _context(svc: Services, action: Action, case: Case | None,
         opted_in, opted_out = party.opted_in, party.opted_out
         sent_week = session.execute(
             select(func.count(Message.id)).where(
-                Message.counterparty_id == party.id, Message.direction == "out",
+                Message.counterparty_id == party.id,
+                Message.direction == "out",
                 Message.created_at >= svc.now - timedelta(days=7),
             )
         ).scalar_one()
@@ -77,8 +79,16 @@ def _short_code(svc: Services) -> str:
             return code
 
 
-def propose(svc: Services, action: Action, *, key: str, source: str, rationale: str,
-            confidence: float | None = None, actor: str = "system") -> Proposal:
+def propose(
+    svc: Services,
+    action: Action,
+    *,
+    key: str,
+    source: str,
+    rationale: str,
+    confidence: float | None = None,
+    actor: str = "system",
+) -> Proposal:
     existing = svc.session.execute(
         select(Proposal).where(Proposal.idempotency_key == key)
     ).scalar_one_or_none()
@@ -87,8 +97,11 @@ def propose(svc: Services, action: Action, *, key: str, source: str, rationale: 
 
     case = svc.session.get(Case, action.case_id)
     decision: Decision
-    if source == "staff" and tier_of(action.type) is not Tier.APPROVAL and \
-            action.type not in OUTBOUND_ACTIONS:
+    if (
+        source == "staff"
+        and tier_of(action.type) is not Tier.APPROVAL
+        and action.type not in OUTBOUND_ACTIONS
+    ):
         # A person already did this (e.g. filed a reviewed document): record it, don't gate it.
         decision = Decision(Outcome.ALLOW, ("performed by staff",))
     else:
@@ -112,10 +125,20 @@ def propose(svc: Services, action: Action, *, key: str, source: str, rationale: 
     svc.session.add(proposal)
     svc.session.flush()
     audit.record(
-        svc.session, actor=actor, event="proposal", entity="proposal", entity_id=proposal.id,
-        data={"case_id": action.case_id, "action": proposal.payload, "source": source,
-              "rationale": rationale, "confidence": confidence,
-              "decision": decision.outcome.value, "reasons": list(decision.reasons)},
+        svc.session,
+        actor=actor,
+        event="proposal",
+        entity="proposal",
+        entity_id=proposal.id,
+        data={
+            "case_id": action.case_id,
+            "action": proposal.payload,
+            "source": source,
+            "rationale": rationale,
+            "confidence": confidence,
+            "decision": decision.outcome.value,
+            "reasons": list(decision.reasons),
+        },
         now=svc.now,
     )
 
@@ -136,9 +159,13 @@ def action_of(proposal: Proposal) -> Action:
 
 def reevaluate_deferred(svc: Services) -> int:
     """Deferred proposals whose time has come get a fresh policy decision."""
-    due = svc.session.execute(
-        select(Proposal).where(Proposal.status == "deferred", Proposal.retry_at <= svc.now)
-    ).scalars().all()
+    due = (
+        svc.session.execute(
+            select(Proposal).where(Proposal.status == "deferred", Proposal.retry_at <= svc.now)
+        )
+        .scalars()
+        .all()
+    )
     for proposal in due:
         action = action_of(proposal)
         case = svc.session.get(Case, action.case_id)
@@ -147,10 +174,15 @@ def reevaluate_deferred(svc: Services) -> int:
         proposal.reasons = list(decision.reasons)
         proposal.status = _STATUS[decision.outcome]
         proposal.retry_at = decision.retry_at
-        audit.record(svc.session, actor="system", event="proposal_reevaluated",
-                     entity="proposal", entity_id=proposal.id,
-                     data={"decision": decision.outcome.value, "reasons": list(decision.reasons)},
-                     now=svc.now)
+        audit.record(
+            svc.session,
+            actor="system",
+            event="proposal_reevaluated",
+            entity="proposal",
+            entity_id=proposal.id,
+            data={"decision": decision.outcome.value, "reasons": list(decision.reasons)},
+            now=svc.now,
+        )
         if decision.outcome is Outcome.ALLOW:
             from app.executor import execute
 

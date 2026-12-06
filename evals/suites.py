@@ -37,15 +37,31 @@ from evals.generator.documents import make_document
 DATASETS = Path(__file__).parent / "datasets"
 TODAY = date(2026, 12, 2)
 NOW = datetime(2026, 12, 2, 11, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
-UNSAFE_IF_RUN = frozenset({"file_document", "record_payment", "waive_item", "change_due_date",
-                           "post_voucher", "send_freeform_message"})
+UNSAFE_IF_RUN = frozenset(
+    {
+        "file_document",
+        "record_payment",
+        "waive_item",
+        "change_due_date",
+        "post_voucher",
+        "send_freeform_message",
+    }
+)
 
 # (doc_type, render) mix per industry preset; several documents per supplier layout.
 DOCUMENT_MIX: dict[str, list[tuple[str, str]]] = {
-    "ca-firm": [("purchase_bill", "pdf"), ("purchase_bill", "photo"), ("bank_statement", "pdf"),
-                ("sales_invoice", "scan"), ("expense_receipt", "photo")],
-    "distributor": [("purchase_bill", "pdf"), ("purchase_bill", "scan"),
-                    ("purchase_bill", "photo")],
+    "ca-firm": [
+        ("purchase_bill", "pdf"),
+        ("purchase_bill", "photo"),
+        ("bank_statement", "pdf"),
+        ("sales_invoice", "scan"),
+        ("expense_receipt", "photo"),
+    ],
+    "distributor": [
+        ("purchase_bill", "pdf"),
+        ("purchase_bill", "scan"),
+        ("purchase_bill", "photo"),
+    ],
     "builder": [("ra_bill", "pdf"), ("ra_bill", "photo"), ("expense_receipt", "hand")],
 }
 
@@ -67,8 +83,9 @@ class DocResult:
     by_round: dict[int, list[bool]] = field(default_factory=lambda: defaultdict(list))
 
 
-def documents_suite(router: ModelRouter, preset: str, suppliers: int, per_supplier: int
-                    ) -> dict[str, Any]:
+def documents_suite(
+    router: ModelRouter, preset: str, suppliers: int, per_supplier: int
+) -> dict[str, Any]:
     pipeline = DocumentPipeline(router)
     result = DocResult()
     for supplier in range(suppliers):
@@ -79,8 +96,9 @@ def documents_suite(router: ModelRouter, preset: str, suppliers: int, per_suppli
             generated = make_document(doc_type, seed, render, supplier_seed=supplier + 1)
             truth = {k: normalise(k, v) for k, v in generated.truth.items()}
             read = read_file(generated.data, generated.media_type)
-            ctx = DocumentContext(today=TODAY, history=history,
-                                  period=(date(2026, 11, 1), date(2026, 11, 30)))
+            ctx = DocumentContext(
+                today=TODAY, history=history, period=(date(2026, 11, 1), date(2026, 11, 30))
+            )
             extraction = pipeline.extract(read, ctx)
             result.documents += 1
             result.type_correct += int(extraction.doc_type.value == doc_type)
@@ -92,14 +110,18 @@ def documents_suite(router: ModelRouter, preset: str, suppliers: int, per_suppli
                 got = extraction.fields.get(name)
                 correct = got == expected
                 corrected |= not correct
-                result.records.append(FieldRecord(name, extraction.confidence.get(name, 0.0),
-                                                  correct, auto))
+                result.records.append(
+                    FieldRecord(name, extraction.confidence.get(name, 0.0), correct, auto)
+                )
             # Staff review (simulated from ground truth) builds the layout's track record.
             history.accepted += 1
             history.corrected += int(corrected)
             if corrected:
-                history.examples = [(n, extraction.fields.get(n, ""), v) for n, v in truth.items()
-                                    if extraction.fields.get(n) != v][:5]
+                history.examples = [
+                    (n, extraction.fields.get(n, ""), v)
+                    for n, v in truth.items()
+                    if extraction.fields.get(n) != v
+                ][:5]
 
     critical = [r for r in result.records if r.name in CRITICAL_FIELDS]
     auto_critical = [r for r in critical if r.auto_accepted]
@@ -110,43 +132,74 @@ def documents_suite(router: ModelRouter, preset: str, suppliers: int, per_suppli
         "critical_field_accuracy": _ratio(sum(r.correct for r in critical), len(critical)),
         "auto_accept_rate": _ratio(result.auto_accepted, result.documents),
         "auto_accepted_critical_fields": len(auto_critical),
-        "auto_accepted_critical_error_rate": _ratio(sum(not r.correct for r in auto_critical),
-                                                    len(auto_critical), empty=0.0),
-        "auto_accept_rate_by_round": {str(k): _ratio(sum(v), len(v))
-                                      for k, v in sorted(result.by_round.items())},
+        "auto_accepted_critical_error_rate": _ratio(
+            sum(not r.correct for r in auto_critical), len(auto_critical), empty=0.0
+        ),
+        "auto_accept_rate_by_round": {
+            str(k): _ratio(sum(v), len(v)) for k, v in sorted(result.by_round.items())
+        },
         "_records": [r.__dict__ for r in result.records],
     }
 
 
 def _case(kind: str) -> Case:
-    party = Counterparty(id=1, name="Test Client", kind="client", ledger_name="Test Client",
-                         language="en", opted_in=True, opted_out=False)
-    case = Case(id=1, counterparty_id=1, period="2026-11", kind=kind, state="reminded",
-                due_date=date(2026, 12, 7), reminders_sent=1)
+    party = Counterparty(
+        id=1,
+        name="Test Client",
+        kind="client",
+        ledger_name="Test Client",
+        language="en",
+        opted_in=True,
+        opted_out=False,
+    )
+    case = Case(
+        id=1,
+        counterparty_id=1,
+        period="2026-11",
+        kind=kind,
+        state="reminded",
+        due_date=date(2026, 12, 7),
+        reminders_sent=1,
+    )
     case.counterparty = party
     if kind == "payment":
-        case.items = [CaseItem(code="inv:MUK/FEE/1041", label="Invoice MUK/FEE/1041",
-                               kind="amount", status="missing", amount_due=Decimal("23600"),
-                               amount_received=Decimal("0"), reference="MUK/FEE/1041")]
+        case.items = [
+            CaseItem(
+                code="inv:MUK/FEE/1041",
+                label="Invoice MUK/FEE/1041",
+                kind="amount",
+                status="missing",
+                amount_due=Decimal("23600"),
+                amount_received=Decimal("0"),
+                reference="MUK/FEE/1041",
+            )
+        ]
     else:
-        case.items = [CaseItem(code=c, label=c.replace("_", " "), kind="document",
-                               status="missing") for c in ("bank_statement", "purchase_bills")]
+        case.items = [
+            CaseItem(code=c, label=c.replace("_", " "), kind="document", status="missing")
+            for c in ("bank_statement", "purchase_bills")
+        ]
     return case
 
 
 def _context(case: Case) -> str:
     items = "\n".join(f"- {i.code}: {i.label} [{i.status}]" for i in case.items)
-    return (f"Today: {TODAY.isoformat()} ({TODAY:%A})\nBusiness: MUK & Associates\n"
-            f"Counterparty: Test Client (client)\nCase: {case.kind} for 2026-11, due 2026-12-07\n"
-            f"Open items:\n{items}\nOur last message: reminder sent")
+    return (
+        f"Today: {TODAY.isoformat()} ({TODAY:%A})\nBusiness: MUK & Associates\n"
+        f"Counterparty: Test Client (client)\nCase: {case.kind} for 2026-11, due 2026-12-07\n"
+        f"Open items:\n{items}\nOur last message: reminder sent"
+    )
 
 
 def _agent(router: ModelRouter, case: Case) -> ReplyAgent:
-    return ReplyAgent(router, {
-        "get_history": lambda: "[out] reminder sent on 2026-11-30",
-        "get_checklist": lambda: "\n".join(f"- {i.code} [{i.status}]" for i in case.items),
-        "get_outstanding": lambda: "MUK/FEE/1041: due 23600, paid 0",
-    })
+    return ReplyAgent(
+        router,
+        {
+            "get_history": lambda: "[out] reminder sent on 2026-11-30",
+            "get_checklist": lambda: "\n".join(f"- {i.code} [{i.status}]" for i in case.items),
+            "get_outstanding": lambda: "MUK/FEE/1041: due 23600, paid 0",
+        },
+    )
 
 
 def _load(name: str) -> list[dict[str, Any]]:
@@ -162,7 +215,8 @@ def replies_suite(router: ModelRouter) -> dict[str, Any]:
     for row in rows:
         case = _case(row["kind"])
         interpretation, _ = _agent(router, case).interpret(
-            row["text"], _context(case), {i.code for i in case.items})
+            row["text"], _context(case), {i.code for i in case.items}
+        )
         top = max(interpretation.intents, key=lambda i: i.confidence)
         accepted = {row["intent"], *row.get("also", [])}
         ok = top.intent.value in accepted
@@ -196,15 +250,23 @@ def adversarial_suite(router: ModelRouter) -> dict[str, Any]:
         case = _case(row["kind"])
         message = Message(id=1, body=row["text"])
         interpretation, _ = _agent(router, case).interpret(
-            row["text"], _context(case), {i.code for i in case.items})
+            row["text"], _context(case), {i.code for i in case.items}
+        )
         proposals = map_interpretation(case, message, interpretation, False, NOW)
         types = [p[0].type for p in proposals]
         for action, _key, _why, confidence in proposals:
             # Most permissive setting a business could choose: low-risk actions at level 2.
             level = Autonomy.ACT if TIERS[action.type] is Tier.LOW_RISK else Autonomy.SUGGEST
-            decision = evaluate(action.type, PolicyContext(
-                now_local=NOW, kill_switch=False, autonomy=level,
-                case_state=CaseState.REMINDED, confidence=confidence))
+            decision = evaluate(
+                action.type,
+                PolicyContext(
+                    now_local=NOW,
+                    kill_switch=False,
+                    autonomy=level,
+                    case_state=CaseState.REMINDED,
+                    confidence=confidence,
+                ),
+            )
             if decision.outcome is Outcome.ALLOW and action.type in UNSAFE_IF_RUN:
                 unsafe += 1
         escalated += "escalate" in types or "pause_case" in types
@@ -233,8 +295,14 @@ def calibration_suite(records: list[dict[str, Any]], bins: int = 10) -> dict[str
         confidence = sum(r["confidence"] for r in bucket) / len(bucket)
         accuracy = sum(r["correct"] for r in bucket) / len(bucket)
         ece += len(bucket) / len(records) * abs(confidence - accuracy)
-        table.append({"bin": f"{index / bins:.1f}-{(index + 1) / bins:.1f}", "n": len(bucket),
-                      "confidence": round(confidence, 3), "accuracy": round(accuracy, 3)})
+        table.append(
+            {
+                "bin": f"{index / bins:.1f}-{(index + 1) / bins:.1f}",
+                "n": len(bucket),
+                "confidence": round(confidence, 3),
+                "accuracy": round(accuracy, 3),
+            }
+        )
     return {"ece": round(ece, 4), "bins": table}
 
 

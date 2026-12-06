@@ -6,4 +6,4 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [lint.flake8-bugbear]
 # FastAPI's dependency injection idiom: `session: Session = Depends(get_session)`
-extend-immutable-calls = ["fastapi.Depends", "fastapi.Query"]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.File", "fastapi.Form"]

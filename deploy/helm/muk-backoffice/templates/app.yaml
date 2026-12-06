@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "muk.name" . }}-app
+  labels: {{- include "muk.labels" . | nindent 4 }}
+    app.kubernetes.io/component: app
+spec:
+  replicas: {{ .Values.app.replicas }}
+  selector:
+    matchLabels: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: app}
+  template:
+    metadata:
+      labels: {{- include "muk.labels" . | nindent 8 }}
+        app.kubernetes.io/component: app
+    spec:
+      containers:
+        - name: app
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          envFrom: [{secretRef: {name: {{ .Values.existingSecret }}}}]
+          env: {{- include "muk.env" . | nindent 12 }}
+          ports: [{name: http, containerPort: 8000}]
+          readinessProbe: {httpGet: {path: /health, port: http}, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /health, port: http}, periodSeconds: 20, failureThreshold: 6}
+          resources: {{- toYaml .Values.app.resources | nindent 12 }}
+          {{- include "muk.securityContext" . | nindent 10 }}
+          volumeMounts:
+            - {name: documents, mountPath: /srv/data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: documents
+          persistentVolumeClaim: {claimName: {{ include "muk.name" . }}-documents}
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "muk.name" . }}-worker
+  labels: {{- include "muk.labels" . | nindent 4 }}
+    app.kubernetes.io/component: worker
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector:
+    matchLabels: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: worker}
+  template:
+    metadata:
+      labels: {{- include "muk.labels" . | nindent 8 }}
+        app.kubernetes.io/component: worker
+    spec:
+      containers:
+        - name: worker
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "-m", "app.worker", "--interval", "{{ .Values.worker.intervalSeconds }}"]
+          envFrom: [{secretRef: {name: {{ .Values.existingSecret }}}}]
+          env: {{- include "muk.env" . | nindent 12 }}
+          resources: {{- toYaml .Values.worker.resources | nindent 12 }}
+          {{- include "muk.securityContext" . | nindent 10 }}
+          volumeMounts:
+            - {name: documents, mountPath: /srv/data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: documents
+          persistentVolumeClaim: {claimName: {{ include "muk.name" . }}-documents}
+        - {name: tmp, emptyDir: {}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "muk.name" . }}-app
+  labels: {{- include "muk.labels" . | nindent 4 }}
+spec:
+  selector: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: app}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "muk.name" . }}-documents
+  labels: {{- include "muk.labels" . | nindent 4 }}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: {{ .Values.documents.storage }}}}

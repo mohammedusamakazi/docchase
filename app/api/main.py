@@ -29,6 +29,7 @@ from app.orchestrator import open_period, store_inbound
 from app.services import Services
 
 settings = get_settings()
+owner_only = require("owner")
 
 
 def bootstrap_owner() -> None:
@@ -39,10 +40,21 @@ def bootstrap_owner() -> None:
     with session_scope() as session:
         if session.execute(select(User.id).limit(1)).first():
             return
-        session.add(User(username=settings.owner_username, role="owner",
-                         password_hash=passwords.hash(password)))
-        audit.record(session, actor="system", event="owner_created", entity="user",
-                     entity_id=settings.owner_username, data={})
+        session.add(
+            User(
+                username=settings.owner_username,
+                role="owner",
+                password_hash=passwords.hash(password),
+            )
+        )
+        audit.record(
+            session,
+            actor="system",
+            event="owner_created",
+            entity="user",
+            entity_id=settings.owner_username,
+            data={},
+        )
 
 
 @asynccontextmanager
@@ -52,8 +64,13 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="MUK Back Office Agent", version="0.1.0", lifespan=lifespan)
-app.add_middleware(SessionMiddleware, secret_key=settings.session_secret.get_secret_value(),
-                   same_site="strict", https_only=False, max_age=12 * 3600)
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.session_secret.get_secret_value(),
+    same_site="strict",
+    https_only=False,
+    max_age=12 * 3600,
+)
 
 
 @app.get("/health")
@@ -73,8 +90,14 @@ class Login(BaseModel):
 def login(body: Login, request: Request, session: Session = Depends(get_db)) -> dict[str, str]:
     user = authenticate(session, body.username, body.password)
     if user is None:
-        audit.record(session, actor="unknown", event="login_failed", entity="user",
-                     entity_id=body.username, data={})
+        audit.record(
+            session,
+            actor="unknown",
+            event="login_failed",
+            entity="user",
+            entity_id=body.username,
+            data={},
+        )
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "wrong username or password")
     request.session["user_id"] = user.id
     return {"username": user.username, "role": user.role}
@@ -98,14 +121,22 @@ class NewUser(BaseModel):
 
 
 @app.post("/api/users")
-def create_user(body: NewUser, owner: User = Depends(require("owner")),
-                session: Session = Depends(get_db)) -> dict[str, str]:
+def create_user(
+    body: NewUser, owner: User = Depends(owner_only), session: Session = Depends(get_db)
+) -> dict[str, str]:
     if body.role not in {"owner", "staff"} or len(body.password) < 12:
         raise HTTPException(400, "role must be owner or staff; password at least 12 characters")
-    session.add(User(username=body.username, role=body.role,
-                     password_hash=passwords.hash(body.password)))
-    audit.record(session, actor=f"user:{owner.username}", event="user_created", entity="user",
-                 entity_id=body.username, data={"role": body.role})
+    session.add(
+        User(username=body.username, role=body.role, password_hash=passwords.hash(body.password))
+    )
+    audit.record(
+        session,
+        actor=f"user:{owner.username}",
+        event="user_created",
+        entity="user",
+        entity_id=body.username,
+        data={"role": body.role},
+    )
     return {"username": body.username, "role": body.role}
 
 
@@ -115,8 +146,10 @@ def create_user(body: NewUser, owner: User = Depends(require("owner")),
 @app.get("/webhooks/whatsapp")
 def whatsapp_verify(request: Request) -> PlainTextResponse:
     params = request.query_params
-    if params.get("hub.mode") == "subscribe" and \
-            params.get("hub.verify_token") == settings.whatsapp_verify_token.get_secret_value():
+    if (
+        params.get("hub.mode") == "subscribe"
+        and params.get("hub.verify_token") == settings.whatsapp_verify_token.get_secret_value()
+    ):
         return PlainTextResponse(params.get("hub.challenge", ""))
     raise HTTPException(status.HTTP_403_FORBIDDEN, "verification failed")
 
@@ -124,8 +157,11 @@ def whatsapp_verify(request: Request) -> PlainTextResponse:
 @app.post("/webhooks/whatsapp")
 async def whatsapp_inbound(request: Request) -> dict[str, int]:
     body = await request.body()
-    if not verify_signature(settings.whatsapp_app_secret.get_secret_value(), body,
-                            request.headers.get("X-Hub-Signature-256")):
+    if not verify_signature(
+        settings.whatsapp_app_secret.get_secret_value(),
+        body,
+        request.headers.get("X-Hub-Signature-256"),
+    ):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "bad signature")
     return {"stored": await run_in_threadpool(_store_webhook, json.loads(body))}
 
@@ -149,21 +185,34 @@ def _store_webhook(payload: dict[str, Any]) -> int:
 
 def _case_row(case: Case) -> dict[str, Any]:
     return {
-        "id": case.id, "counterparty": case.counterparty.name, "kind": case.kind,
-        "period": case.period, "state": case.state, "due_date": case.due_date.isoformat(),
-        "reminders_sent": case.reminders_sent, "promise_date":
-            case.promise_date.isoformat() if case.promise_date else None,
+        "id": case.id,
+        "counterparty": case.counterparty.name,
+        "kind": case.kind,
+        "period": case.period,
+        "state": case.state,
+        "due_date": case.due_date.isoformat(),
+        "reminders_sent": case.reminders_sent,
+        "promise_date": case.promise_date.isoformat() if case.promise_date else None,
         "escalation_reason": case.escalation_reason,
-        "items": [{"code": i.code, "label": i.label, "status": i.status, "kind": i.kind,
-                   "amount_due": str(i.amount_due) if i.amount_due is not None else None,
-                   "amount_received": str(i.amount_received), "document_id": i.document_id}
-                  for i in case.items],
+        "items": [
+            {
+                "code": i.code,
+                "label": i.label,
+                "status": i.status,
+                "kind": i.kind,
+                "amount_due": str(i.amount_due) if i.amount_due is not None else None,
+                "amount_received": str(i.amount_received),
+                "document_id": i.document_id,
+            }
+            for i in case.items
+        ],
     }
 
 
 @app.get("/api/cases")
-def list_cases(state: str | None = None, _: User = Depends(current_user),
-               session: Session = Depends(get_db)) -> list[dict[str, Any]]:
+def list_cases(
+    state: str | None = None, _: User = Depends(current_user), session: Session = Depends(get_db)
+) -> list[dict[str, Any]]:
     query = select(Case).order_by(Case.state, Case.next_action_at)
     if state:
         query = query.where(Case.state == state)
@@ -171,52 +220,92 @@ def list_cases(state: str | None = None, _: User = Depends(current_user),
 
 
 @app.get("/api/cases/{case_id}")
-def case_detail(case_id: int, _: User = Depends(current_user),
-                session: Session = Depends(get_db)) -> dict[str, Any]:
+def case_detail(
+    case_id: int, _: User = Depends(current_user), session: Session = Depends(get_db)
+) -> dict[str, Any]:
     case = session.get(Case, case_id)
     if case is None:
         raise HTTPException(404)
-    messages = session.execute(
-        select(Message).where(Message.counterparty_id == case.counterparty_id)
-        .order_by(Message.id)
-    ).scalars().all()
-    proposals = session.execute(
-        select(Proposal).where(Proposal.case_id == case_id).order_by(Proposal.id)
-    ).scalars().all()
+    messages = (
+        session.execute(
+            select(Message)
+            .where(Message.counterparty_id == case.counterparty_id)
+            .order_by(Message.id)
+        )
+        .scalars()
+        .all()
+    )
+    proposals = (
+        session.execute(select(Proposal).where(Proposal.case_id == case_id).order_by(Proposal.id))
+        .scalars()
+        .all()
+    )
     return {
         **_case_row(case),
-        "messages": [{"id": m.id, "direction": m.direction, "channel": m.channel,
-                      "body": m.body, "document_id": m.document_id,
-                      "at": m.created_at.isoformat()} for m in messages],
+        "messages": [
+            {
+                "id": m.id,
+                "direction": m.direction,
+                "channel": m.channel,
+                "body": m.body,
+                "document_id": m.document_id,
+                "at": m.created_at.isoformat(),
+            }
+            for m in messages
+        ],
         "proposals": [_proposal_row(p) for p in proposals],
     }
 
 
 def _proposal_row(p: Proposal) -> dict[str, Any]:
     return {
-        "id": p.id, "case_id": p.case_id, "action_type": p.action_type, "payload": p.payload,
-        "summary": approvals.describe(p), "source": p.source, "rationale": p.rationale,
-        "confidence": p.confidence, "outcome": p.outcome, "reasons": p.reasons,
-        "status": p.status, "approver_role": p.approver_role, "short_code": p.short_code,
-        "staff_verdict": p.staff_verdict, "result": p.result,
+        "id": p.id,
+        "case_id": p.case_id,
+        "action_type": p.action_type,
+        "payload": p.payload,
+        "summary": approvals.describe(p),
+        "source": p.source,
+        "rationale": p.rationale,
+        "confidence": p.confidence,
+        "outcome": p.outcome,
+        "reasons": p.reasons,
+        "status": p.status,
+        "approver_role": p.approver_role,
+        "short_code": p.short_code,
+        "staff_verdict": p.staff_verdict,
+        "result": p.result,
         "created_at": p.created_at.isoformat() if p.created_at else None,
     }
 
 
 @app.get("/api/review")
-def review_queue(_: User = Depends(current_user),
-                 session: Session = Depends(get_db)) -> dict[str, Any]:
-    pending = session.execute(
-        select(Proposal).where(Proposal.status == "pending").order_by(Proposal.id)
-    ).scalars().all()
-    shadowed = session.execute(
-        select(Proposal).where(Proposal.status == "shadowed", Proposal.staff_verdict.is_(None))
-        .order_by(Proposal.id.desc()).limit(100)
-    ).scalars().all()
-    documents = session.execute(
-        select(Document).where(Document.status.in_(["needs_review", "unreadable"]))
-        .order_by(Document.id)
-    ).scalars().all()
+def review_queue(
+    _: User = Depends(current_user), session: Session = Depends(get_db)
+) -> dict[str, Any]:
+    pending = (
+        session.execute(select(Proposal).where(Proposal.status == "pending").order_by(Proposal.id))
+        .scalars()
+        .all()
+    )
+    shadowed = (
+        session.execute(
+            select(Proposal)
+            .where(Proposal.status == "shadowed", Proposal.staff_verdict.is_(None))
+            .order_by(Proposal.id.desc())
+            .limit(100)
+        )
+        .scalars()
+        .all()
+    )
+    documents = (
+        session.execute(
+            select(Document)
+            .where(Document.status.in_(["needs_review", "unreadable"]))
+            .order_by(Document.id)
+        )
+        .scalars()
+        .all()
+    )
     return {
         "approvals": [_proposal_row(p) for p in pending],
         "shadow": [_proposal_row(p) for p in shadowed],
@@ -225,9 +314,18 @@ def review_queue(_: User = Depends(current_user),
 
 
 def _document_row(d: Document) -> dict[str, Any]:
-    return {"id": d.id, "case_id": d.case_id, "filename": d.filename, "doc_type": d.doc_type,
-            "status": d.status, "fields": d.fields, "confidence": d.confidence,
-            "checks": d.checks, "route": d.route, "media_type": d.media_type}
+    return {
+        "id": d.id,
+        "case_id": d.case_id,
+        "filename": d.filename,
+        "doc_type": d.doc_type,
+        "status": d.status,
+        "fields": d.fields,
+        "confidence": d.confidence,
+        "checks": d.checks,
+        "route": d.route,
+        "media_type": d.media_type,
+    }
 
 
 class Decision(BaseModel):
@@ -236,8 +334,12 @@ class Decision(BaseModel):
 
 
 @app.post("/api/proposals/{proposal_id}/decision")
-def decide(proposal_id: int, body: Decision, user: User = Depends(current_user),
-           svc: Services = Depends(get_services)) -> dict[str, Any]:
+def decide(
+    proposal_id: int,
+    body: Decision,
+    user: User = Depends(current_user),
+    svc: Services = Depends(get_services),
+) -> dict[str, Any]:
     proposal = svc.session.get(Proposal, proposal_id)
     if proposal is None:
         raise HTTPException(404)
@@ -253,8 +355,12 @@ class Verdict(BaseModel):
 
 
 @app.post("/api/proposals/{proposal_id}/verdict")
-def verdict(proposal_id: int, body: Verdict, user: User = Depends(current_user),
-            svc: Services = Depends(get_services)) -> dict[str, Any]:
+def verdict(
+    proposal_id: int,
+    body: Verdict,
+    user: User = Depends(current_user),
+    svc: Services = Depends(get_services),
+) -> dict[str, Any]:
     proposal = svc.session.get(Proposal, proposal_id)
     if proposal is None:
         raise HTTPException(404)
@@ -266,8 +372,9 @@ def verdict(proposal_id: int, body: Verdict, user: User = Depends(current_user),
 
 
 @app.get("/api/documents/{document_id}/file")
-def document_file(document_id: int, _: User = Depends(current_user),
-                  session: Session = Depends(get_db)) -> FileResponse:
+def document_file(
+    document_id: int, _: User = Depends(current_user), session: Session = Depends(get_db)
+) -> FileResponse:
     document = session.get(Document, document_id)
     if document is None or not Path(document.path).exists():
         raise HTTPException(404)
@@ -281,27 +388,33 @@ class DocumentReview(BaseModel):
 
 
 @app.post("/api/documents/{document_id}/review")
-def review_document(document_id: int, body: DocumentReview, user: User = Depends(current_user),
-                    svc: Services = Depends(get_services)) -> dict[str, Any]:
+def review_document(
+    document_id: int,
+    body: DocumentReview,
+    user: User = Depends(current_user),
+    svc: Services = Depends(get_services),
+) -> dict[str, Any]:
     document = svc.session.get(Document, document_id)
     if document is None:
         raise HTTPException(404)
-    created = approvals.review_document(svc, document, user, body.fields, body.item_code,
-                                        body.accept)
-    return {"document": _document_row(document),
-            "proposals": [_proposal_row(p) for p in created]}
+    created = approvals.review_document(
+        svc, document, user, body.fields, body.item_code, body.accept
+    )
+    return {"document": _document_row(document), "proposals": [_proposal_row(p) for p in created]}
 
 
 # ------------------------------------------------------------------ settings
 
 
 @app.get("/api/settings")
-def get_runtime_settings(_: User = Depends(current_user),
-                         svc: Services = Depends(get_services)) -> dict[str, Any]:
+def get_runtime_settings(
+    _: User = Depends(current_user), svc: Services = Depends(get_services)
+) -> dict[str, Any]:
     return {
         "kill_switch": runtime.kill_switch_on(svc.session),
-        "autonomy": {k: int(v) for k, v in runtime.autonomy_levels(svc.session,
-                                                                     svc.preset).items()},
+        "autonomy": {
+            k: int(v) for k, v in runtime.autonomy_levels(svc.session, svc.preset).items()
+        },
         "model_provider": svc.settings.model_provider,
         "cloud_enabled": svc.settings.cloud_enabled,
         "preset": svc.preset.name,
@@ -313,8 +426,9 @@ class KillSwitch(BaseModel):
 
 
 @app.post("/api/settings/kill-switch")
-def kill_switch(body: KillSwitch, user: User = Depends(current_user),
-                session: Session = Depends(get_db)) -> dict[str, bool]:
+def kill_switch(
+    body: KillSwitch, user: User = Depends(current_user), session: Session = Depends(get_db)
+) -> dict[str, bool]:
     # Anyone signed in may stop the agent; only the owner may start it again.
     if not body.on and user.role != "owner":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "only the owner can turn the agent back on")
@@ -329,11 +443,26 @@ class AutonomyChange(BaseModel):
 
 
 @app.post("/api/settings/autonomy")
-def change_autonomy(body: AutonomyChange, owner: User = Depends(require("owner")),
-                    session: Session = Depends(get_db)) -> dict[str, Any]:
+def change_autonomy(
+    body: AutonomyChange,
+    owner: User = Depends(owner_only),
+    session: Session = Depends(get_db),
+) -> dict[str, Any]:
+    if body.level == Autonomy.ACT:
+        # Level 2 is earned, not chosen: enough shadow decisions, high agreement, no harm.
+        row = next(
+            (r for r in reports.agreement(session) if r.action_type == body.action_type), None
+        )
+        if row is None or not row.ready_for_promotion:
+            raise HTTPException(
+                400,
+                "not enough agreement in shadow mode yet to act alone "
+                "(needs 95% over 200 decisions with no harmful ones)",
+            )
     try:
-        runtime.set_autonomy(session, body.action_type, Autonomy(body.level),
-                             f"user:{owner.username}", body.reason)
+        runtime.set_autonomy(
+            session, body.action_type, Autonomy(body.level), f"user:{owner.username}", body.reason
+        )
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
     return {"action_type": body.action_type, "level": body.level}
@@ -343,56 +472,99 @@ def change_autonomy(body: AutonomyChange, owner: User = Depends(require("owner")
 
 
 @app.get("/api/reports/summary")
-def report_summary(days: int = 30, _: User = Depends(current_user),
-                   svc: Services = Depends(get_services)) -> dict[str, Any]:
+def report_summary(
+    days: int = 30, _: User = Depends(current_user), svc: Services = Depends(get_services)
+) -> dict[str, Any]:
     return reports.summary(svc.session, svc.preset, svc.now - timedelta(days=days))
 
 
 @app.get("/api/reports/agreement")
-def report_agreement(_: User = Depends(current_user),
-                     session: Session = Depends(get_db)) -> list[dict[str, Any]]:
-    return [{"action_type": r.action_type, "decisions": r.decisions, "agreed": r.agreed,
-             "critical": r.critical, "rate": round(r.rate, 3),
-             "ready_for_promotion": r.ready_for_promotion} for r in reports.agreement(session)]
+def report_agreement(
+    _: User = Depends(current_user), session: Session = Depends(get_db)
+) -> list[dict[str, Any]]:
+    return [
+        {
+            "action_type": r.action_type,
+            "decisions": r.decisions,
+            "agreed": r.agreed,
+            "critical": r.critical,
+            "rate": round(r.rate, 3),
+            "ready_for_promotion": r.ready_for_promotion,
+        }
+        for r in reports.agreement(session)
+    ]
 
 
 @app.get("/api/audit")
-def audit_entries(limit: int = 200, entity: str | None = None, entity_id: str | None = None,
-                  _: User = Depends(current_user),
-                  session: Session = Depends(get_db)) -> list[dict[str, Any]]:
+def audit_entries(
+    limit: int = 200,
+    entity: str | None = None,
+    entity_id: str | None = None,
+    _: User = Depends(current_user),
+    session: Session = Depends(get_db),
+) -> list[dict[str, Any]]:
     query = select(AuditEntry).order_by(AuditEntry.id.desc()).limit(min(limit, 1000))
     if entity:
         query = query.where(AuditEntry.entity == entity)
     if entity_id:
         query = query.where(AuditEntry.entity_id == entity_id)
-    return [{"id": e.id, "ts": e.ts.isoformat(), "actor": e.actor, "event": e.event,
-             "entity": e.entity, "entity_id": e.entity_id, "data": e.data, "hash": e.hash}
-            for e in session.execute(query).scalars()]
+    return [
+        {
+            "id": e.id,
+            "ts": e.ts.isoformat(),
+            "actor": e.actor,
+            "event": e.event,
+            "entity": e.entity,
+            "entity_id": e.entity_id,
+            "data": e.data,
+            "hash": e.hash,
+        }
+        for e in session.execute(query).scalars()
+    ]
 
 
 @app.get("/api/audit/verify")
-def audit_verify(_: User = Depends(current_user),
-                 session: Session = Depends(get_db)) -> dict[str, Any]:
+def audit_verify(
+    _: User = Depends(current_user), session: Session = Depends(get_db)
+) -> dict[str, Any]:
     result = audit.verify_chain(session)
-    return {"ok": result.ok, "checked": result.checked, "first_bad_id": result.first_bad_id,
-            "reason": result.reason}
+    return {
+        "ok": result.ok,
+        "checked": result.checked,
+        "first_bad_id": result.first_bad_id,
+        "reason": result.reason,
+    }
 
 
 @app.get("/api/audit/export.csv")
-def audit_export(_: User = Depends(require("owner")),
-                 session: Session = Depends(get_db)) -> Response:
+def audit_export(_: User = Depends(owner_only), session: Session = Depends(get_db)) -> Response:
     import csv
     import io
 
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(["id", "ts", "actor", "event", "entity", "entity_id", "data", "prev_hash",
-                     "hash"])
+    writer.writerow(
+        ["id", "ts", "actor", "event", "entity", "entity_id", "data", "prev_hash", "hash"]
+    )
     for e in session.execute(select(AuditEntry).order_by(AuditEntry.id)).scalars():
-        writer.writerow([e.id, e.ts.isoformat(), e.actor, e.event, e.entity, e.entity_id,
-                         json.dumps(e.data, sort_keys=True), e.prev_hash, e.hash])
-    return Response(buffer.getvalue(), media_type="text/csv",
-                    headers={"Content-Disposition": "attachment; filename=audit.csv"})
+        writer.writerow(
+            [
+                e.id,
+                e.ts.isoformat(),
+                e.actor,
+                e.event,
+                e.entity,
+                e.entity_id,
+                json.dumps(e.data, sort_keys=True),
+                e.prev_hash,
+                e.hash,
+            ]
+        )
+    return Response(
+        buffer.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=audit.csv"},
+    )
 
 
 # ------------------------------------------------------------------ operations
@@ -403,18 +575,30 @@ class Period(BaseModel):
 
 
 @app.post("/api/periods")
-def open_new_period(body: Period, user: User = Depends(require("owner")),
-                    svc: Services = Depends(get_services)) -> dict[str, int]:
+def open_new_period(
+    body: Period, user: User = Depends(owner_only), svc: Services = Depends(get_services)
+) -> dict[str, int]:
     cases = open_period(svc, body.period)
     return {"opened": len(cases)}
 
 
 @app.get("/api/counterparties")
-def counterparties(_: User = Depends(current_user),
-                   session: Session = Depends(get_db)) -> list[dict[str, Any]]:
-    return [{"id": c.id, "name": c.name, "kind": c.kind, "phone": c.phone, "email": c.email,
-             "language": c.language, "opted_in": c.opted_in, "opted_out": c.opted_out}
-            for c in session.execute(select(Counterparty).order_by(Counterparty.name)).scalars()]
+def counterparties(
+    _: User = Depends(current_user), session: Session = Depends(get_db)
+) -> list[dict[str, Any]]:
+    return [
+        {
+            "id": c.id,
+            "name": c.name,
+            "kind": c.kind,
+            "phone": c.phone,
+            "email": c.email,
+            "language": c.language,
+            "opted_in": c.opted_in,
+            "opted_out": c.opted_out,
+        }
+        for c in session.execute(select(Counterparty).order_by(Counterparty.name)).scalars()
+    ]
 
 
 # ------------------------------------------------------------------ demo mode only
@@ -425,8 +609,9 @@ class Advance(BaseModel):
 
 
 @app.post("/api/demo/advance")
-def demo_advance(body: Advance, user: User = Depends(require("owner")),
-                 session: Session = Depends(get_db)) -> dict[str, str]:
+def demo_advance(
+    body: Advance, user: User = Depends(owner_only), session: Session = Depends(get_db)
+) -> dict[str, str]:
     if not settings.demo_mode:
         raise HTTPException(404)
     moved = runtime.advance_clock(session, body.hours * 3600, f"user:{user.username}")
@@ -434,7 +619,7 @@ def demo_advance(body: Advance, user: User = Depends(require("owner")),
 
 
 @app.post("/api/demo/run-worker")
-def demo_run_worker(_: User = Depends(require("owner"))) -> dict[str, int]:
+def demo_run_worker(_: User = Depends(owner_only)) -> dict[str, int]:
     if not settings.demo_mode:
         raise HTTPException(404)
     from app.worker import run_once

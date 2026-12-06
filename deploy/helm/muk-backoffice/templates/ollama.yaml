@@ -1,0 +1,49 @@
+{{- if .Values.ollama.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "muk.name" . }}-ollama
+  labels: {{- include "muk.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ollama
+spec:
+  serviceName: {{ include "muk.name" . }}-ollama
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: ollama}
+  template:
+    metadata:
+      labels: {{- include "muk.labels" . | nindent 8 }}
+        app.kubernetes.io/component: ollama
+    spec:
+      initContainers:
+        - name: pull-models
+          image: {{ .Values.ollama.image }}
+          command: ["sh", "-c", "ollama serve & sleep 5 && ollama pull {{ .Values.ollama.textModel }} && ollama pull {{ .Values.ollama.visionModel }}"]
+          volumeMounts: [{name: models, mountPath: /root/.ollama}]
+      containers:
+        - name: ollama
+          image: {{ .Values.ollama.image }}
+          env: [{name: OLLAMA_KEEP_ALIVE, value: 30m}]
+          ports: [{name: http, containerPort: 11434}]
+          readinessProbe: {httpGet: {path: /api/version, port: http}, periodSeconds: 10}
+          resources:
+            {{- toYaml .Values.ollama.resources | nindent 12 }}
+            {{- if .Values.ollama.gpu }}
+            limits: {nvidia.com/gpu: 1}
+            {{- end }}
+          volumeMounts: [{name: models, mountPath: /root/.ollama}]
+  volumeClaimTemplates:
+    - metadata: {name: models}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: {{ .Values.ollama.storage }}}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "muk.name" . }}-ollama
+  labels: {{- include "muk.labels" . | nindent 4 }}
+spec:
+  selector: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: ollama}
+  ports: [{name: http, port: 11434, targetPort: http}]
+{{- end }}

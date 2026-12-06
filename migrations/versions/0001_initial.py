@@ -16,8 +16,9 @@ NOW = sa.text("now()")
 
 
 def _ts(name: str, nullable: bool = True, default: bool = False) -> sa.Column:
-    return sa.Column(name, sa.DateTime(timezone=True), nullable=nullable,
-                     server_default=NOW if default else None)
+    return sa.Column(
+        name, sa.DateTime(timezone=True), nullable=nullable, server_default=NOW if default else None
+    )
 
 
 def upgrade() -> None:
@@ -54,8 +55,9 @@ def upgrade() -> None:
     op.create_table(
         "cases",
         sa.Column("id", sa.Integer(), primary_key=True),
-        sa.Column("counterparty_id", sa.Integer(), sa.ForeignKey("counterparties.id"),
-                  nullable=False),
+        sa.Column(
+            "counterparty_id", sa.Integer(), sa.ForeignKey("counterparties.id"), nullable=False
+        ),
         sa.Column("period", sa.String(7), nullable=False),
         sa.Column("kind", sa.String(16), nullable=False),
         sa.Column("state", sa.String(16), nullable=False),
@@ -217,6 +219,18 @@ def upgrade() -> None:
 def downgrade() -> None:
     op.execute("DROP TRIGGER IF EXISTS audit_log_no_update_delete ON audit_log")
     op.execute("DROP FUNCTION IF EXISTS audit_log_append_only()")
-    for table in ("audit_log", "jobs", "model_calls", "proposals", "corrections", "messages",
-                  "case_items", "documents", "cases", "counterparties", "users", "settings"):
+    for table in (
+        "audit_log",
+        "jobs",
+        "model_calls",
+        "proposals",
+        "corrections",
+        "messages",
+        "case_items",
+        "documents",
+        "cases",
+        "counterparties",
+        "users",
+        "settings",
+    ):
         op.drop_table(table)

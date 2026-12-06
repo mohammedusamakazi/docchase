@@ -37,9 +37,15 @@ def apply_event(svc: Services, case: Case, event: CaseEvent, actor: str) -> None
         if new is CaseState.COMPLETE:
             case.closed_at = svc.now
             case.next_action_at = None
-        audit.record(svc.session, actor=actor, event="case_state", entity="case",
-                     entity_id=case.id, data={"from": current.value, "to": new.value,
-                                              "event": event.value}, now=svc.now)
+        audit.record(
+            svc.session,
+            actor=actor,
+            event="case_state",
+            entity="case",
+            entity_id=case.id,
+            data={"from": current.value, "to": new.value, "event": event.value},
+            now=svc.now,
+        )
 
 
 def refresh_case(svc: Services, case: Case, actor: str) -> None:
@@ -64,11 +70,28 @@ def _channel_for(party: Counterparty) -> tuple[str, str]:
     raise ExecutionError(f"{party.name} has no phone or e-mail")
 
 
-def _record_outbound(svc: Services, case: Case, channel: str, to: str, external_id: str,
-                     body: str, template: str | None) -> None:
-    svc.session.add(Message(counterparty_id=case.counterparty_id, case_id=case.id,
-                            direction="out", channel=channel, external_id=external_id,
-                            sender=to, body=body, template=template, created_at=svc.now))
+def _record_outbound(
+    svc: Services,
+    case: Case,
+    channel: str,
+    to: str,
+    external_id: str,
+    body: str,
+    template: str | None,
+) -> None:
+    svc.session.add(
+        Message(
+            counterparty_id=case.counterparty_id,
+            case_id=case.id,
+            direction="out",
+            channel=channel,
+            external_id=external_id,
+            sender=to,
+            body=body,
+            template=template,
+            created_at=svc.now,
+        )
+    )
 
 
 def _send_reminder(svc: Services, case: Case, action: a.SendTemplateReminder) -> dict[str, Any]:
@@ -78,8 +101,7 @@ def _send_reminder(svc: Services, case: Case, action: a.SendTemplateReminder) ->
     text = spec.render(language, action.slots)
     channel, to = _channel_for(party)
     params = [action.slots.get(name, "") for name in spec.params]
-    external_id = svc.channel(channel).send_template(to, spec.whatsapp_name, language, params,
-                                                     text)
+    external_id = svc.channel(channel).send_template(to, spec.whatsapp_name, language, params, text)
     _record_outbound(svc, case, channel, to, external_id, text, action.template)
     case.reminders_sent += 1
     case.last_reminder_at = svc.now
@@ -93,9 +115,10 @@ def _send_freeform(svc: Services, case: Case, action: a.SendFreeformMessage) -> 
     channel, to = _channel_for(party)
     if channel == "whatsapp":
         last_in = svc.session.execute(
-            select(Message.created_at).where(
-                Message.counterparty_id == party.id, Message.direction == "in"
-            ).order_by(Message.created_at.desc()).limit(1)
+            select(Message.created_at)
+            .where(Message.counterparty_id == party.id, Message.direction == "in")
+            .order_by(Message.created_at.desc())
+            .limit(1)
         ).scalar_one_or_none()
         if last_in is None or svc.now - last_in > timedelta(hours=24):
             raise ExecutionError("outside WhatsApp's 24-hour window: use an approved template")
@@ -127,8 +150,9 @@ def _file_document(svc: Services, case: Case, action: a.FileDocument) -> dict[st
 def _record_promise(svc: Services, case: Case, action: a.RecordPromise) -> dict[str, Any]:
     case.promise_date = action.promise_date
     case.counterparty.promises_made += 1
-    local_promise = datetime.combine(action.promise_date, time(10),
-                                     tzinfo=runtime.local(svc.now).tzinfo)
+    local_promise = datetime.combine(
+        action.promise_date, time(10), tzinfo=runtime.local(svc.now).tzinfo
+    )
     case.next_action_at = local_promise + timedelta(days=1)
     apply_event(svc, case, CaseEvent.PROMISE_RECORDED, "agent")
     return {"promise_date": action.promise_date.isoformat()}
@@ -213,8 +237,10 @@ def execute(svc: Services, proposal: Proposal, actor: str) -> Proposal:
         return proposal
     if proposal.status not in {"approved"}:
         raise ExecutionError(f"proposal {proposal.id} is {proposal.status}, not approved")
-    if runtime.kill_switch_on(svc.session) and proposal.action_type not in {"escalate",
-                                                                             "pause_case"}:
+    if runtime.kill_switch_on(svc.session) and proposal.action_type not in {
+        "escalate",
+        "pause_case",
+    }:
         proposal.status, proposal.result = "denied", {"error": "kill switch is on"}
         return proposal
     action = action_of(proposal)
@@ -224,9 +250,15 @@ def execute(svc: Services, proposal: Proposal, actor: str) -> Proposal:
     except (ExecutionError, ChannelError, ConnectorError, KeyError) as exc:
         proposal.status = "failed"
         proposal.result = {"error": str(exc)}
-        audit.record(svc.session, actor=actor, event="action_failed", entity="proposal",
-                     entity_id=proposal.id, data={"action": proposal.action_type,
-                                                  "error": str(exc)}, now=svc.now)
+        audit.record(
+            svc.session,
+            actor=actor,
+            event="action_failed",
+            entity="proposal",
+            entity_id=proposal.id,
+            data={"action": proposal.action_type, "error": str(exc)},
+            now=svc.now,
+        )
         case = svc.session.get(Case, action.case_id)
         if case is not None and action.type != "escalate":
             _escalate(svc, case, f"{action.type} failed: {exc}")
@@ -234,7 +266,13 @@ def execute(svc: Services, proposal: Proposal, actor: str) -> Proposal:
     proposal.status = "executed"
     proposal.executed_at = svc.now
     proposal.result = result
-    audit.record(svc.session, actor=actor, event="action_executed", entity="proposal",
-                 entity_id=proposal.id, data={"action": proposal.action_type, "result": result},
-                 now=svc.now)
+    audit.record(
+        svc.session,
+        actor=actor,
+        event="action_executed",
+        entity="proposal",
+        entity_id=proposal.id,
+        data={"action": proposal.action_type, "result": result},
+        now=svc.now,
+    )
     return proposal

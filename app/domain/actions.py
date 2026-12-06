@@ -1,9 +1,9 @@
 """Typed action proposals and their permission tiers.
 
-Nothing in the system changes the outside world except by turning a proposal into an action through
-the policy engine and the executor. Destructive actions (deleting or editing posted entries, starting
-payments, changing bank details, messaging numbers that have not opted in) do not exist as types, so
-no model output can ask for them.
+Nothing in the system changes the outside world except by turning a proposal into an action
+through the policy engine and the executor. Destructive actions (deleting or editing posted
+entries, starting payments, changing bank details, messaging numbers that have not opted in) do
+not exist as types, so no model output can ask for them.
 """
 
 from __future__ import annotations

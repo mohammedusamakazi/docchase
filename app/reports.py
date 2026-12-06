@@ -34,8 +34,11 @@ class AgreementRow:
 
     @property
     def ready_for_promotion(self) -> bool:
-        return (self.decisions >= PROMOTION_MIN_DECISIONS and self.critical == 0
-                and self.rate >= PROMOTION_MIN_AGREEMENT)
+        return (
+            self.decisions >= PROMOTION_MIN_DECISIONS
+            and self.critical == 0
+            and self.rate >= PROMOTION_MIN_AGREEMENT
+        )
 
 
 def agreement(session: Session) -> list[AgreementRow]:
@@ -55,30 +58,42 @@ def agreement(session: Session) -> list[AgreementRow]:
 
 
 def summary(session: Session, preset: Preset, since: datetime) -> dict[str, Any]:
-    executed = Counter(dict(session.execute(
-        select(Proposal.action_type, func.count())
-        .where(Proposal.status == "executed", Proposal.executed_at >= since)
-        .group_by(Proposal.action_type)
-    ).all()))
-    documents = Counter(dict(session.execute(
-        select(Document.status, func.count()).where(Document.created_at >= since)
-        .group_by(Document.status)
-    ).all()))
+    executed = Counter(
+        dict(
+            session.execute(
+                select(Proposal.action_type, func.count())
+                .where(Proposal.status == "executed", Proposal.executed_at >= since)
+                .group_by(Proposal.action_type)
+            ).all()
+        )
+    )
+    documents = Counter(
+        dict(
+            session.execute(
+                select(Document.status, func.count())
+                .where(Document.created_at >= since)
+                .group_by(Document.status)
+            ).all()
+        )
+    )
     auto = documents.get("accepted", 0) + documents.get("auto_accepted", 0)
     minutes = sum(preset.minutes_saved.get(k, 0.0) * v for k, v in executed.items())
     minutes += preset.minutes_saved.get("document_read", 0.0) * auto
 
     reviewed_fields = defaultdict(int)
     for field, count in session.execute(
-        select(Correction.field, func.count()).where(Correction.created_at >= since)
+        select(Correction.field, func.count())
+        .where(Correction.created_at >= since)
         .group_by(Correction.field)
     ):
         reviewed_fields[field] = count
 
     cost = session.execute(
-        select(func.coalesce(func.sum(ModelCall.cost_usd), 0.0),
-               func.coalesce(func.sum(ModelCall.latency_ms), 0), func.count())
-        .where(ModelCall.created_at >= since)
+        select(
+            func.coalesce(func.sum(ModelCall.cost_usd), 0.0),
+            func.coalesce(func.sum(ModelCall.latency_ms), 0),
+            func.count(),
+        ).where(ModelCall.created_at >= since)
     ).one()
     return {
         "since": since.isoformat(),

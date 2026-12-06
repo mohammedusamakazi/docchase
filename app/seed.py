@@ -31,8 +31,9 @@ def upsert(rows: list[dict[str, Any]], opted_in_default: bool) -> int:
                 select(Counterparty).where(Counterparty.ledger_name == row["ledger_name"])
             ).scalar_one_or_none()
             if party is None:
-                party = Counterparty(ledger_name=row["ledger_name"], name=row["name"],
-                                     kind=row["kind"])
+                party = Counterparty(
+                    ledger_name=row["ledger_name"], name=row["name"], kind=row["kind"]
+                )
                 session.add(party)
             party.phone = row.get("phone") or None
             party.email = row.get("email") or None
@@ -43,8 +44,15 @@ def upsert(rows: list[dict[str, Any]], opted_in_default: bool) -> int:
             party.opted_in_at = now if opted else None
             count += 1
         session.flush()
-        audit.record(session, actor="system", event="counterparties_loaded",
-                     entity="counterparty", entity_id="bulk", data={"count": count}, now=now)
+        audit.record(
+            session,
+            actor="system",
+            event="counterparties_loaded",
+            entity="counterparty",
+            entity_id="bulk",
+            data={"count": count},
+            now=now,
+        )
     return count
 
 
@@ -55,8 +63,10 @@ def main() -> None:
         print(upsert(rows, opted_in_default=True), "counterparties loaded")
     elif kind == "csv":
         with path.open(encoding="utf-8") as handle:
-            print(upsert(list(csv.DictReader(handle)), opted_in_default=False),
-                  "counterparties loaded")
+            print(
+                upsert(list(csv.DictReader(handle)), opted_in_default=False),
+                "counterparties loaded",
+            )
     else:
         raise SystemExit("usage: python -m app.seed scenario|csv <file>")
 

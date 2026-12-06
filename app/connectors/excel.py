@@ -14,8 +14,17 @@ from openpyxl import Workbook, load_workbook
 
 from app.connectors.base import ConnectorError, OutstandingBill, Voucher
 
-VOUCHER_HEADER = ["key", "date", "type", "party", "reference", "ledger", "debit", "credit",
-                  "narration"]
+VOUCHER_HEADER = [
+    "key",
+    "date",
+    "type",
+    "party",
+    "reference",
+    "ledger",
+    "debit",
+    "credit",
+    "narration",
+]
 
 
 def _as_date(value: object) -> date | None:
@@ -45,8 +54,15 @@ class ExcelConnector:
         for row in sheet.iter_rows(min_row=2, values_only=True):
             party, reference, bill_date, due_date, amount = (list(row) + [None] * 5)[:5]
             if party and amount:
-                bills.append(OutstandingBill(str(party), str(reference or ""), _as_date(bill_date),
-                                             _as_date(due_date), Decimal(str(amount))))
+                bills.append(
+                    OutstandingBill(
+                        str(party),
+                        str(reference or ""),
+                        _as_date(bill_date),
+                        _as_date(due_date),
+                        Decimal(str(amount)),
+                    )
+                )
         return bills
 
     def post_voucher(self, voucher: Voucher, idempotency_key: str) -> str:
@@ -59,11 +75,18 @@ class ExcelConnector:
         if any(row[0] == idempotency_key for row in sheet.iter_rows(min_row=2, values_only=True)):
             return idempotency_key
         for line in voucher.lines:
-            sheet.append([
-                idempotency_key, voucher.date.isoformat(), voucher.voucher_type,
-                voucher.party_ledger, voucher.reference, line.ledger,
-                float(line.amount) if line.debit else None,
-                None if line.debit else float(line.amount), voucher.narration,
-            ])
+            sheet.append(
+                [
+                    idempotency_key,
+                    voucher.date.isoformat(),
+                    voucher.voucher_type,
+                    voucher.party_ledger,
+                    voucher.reference,
+                    line.ledger,
+                    float(line.amount) if line.debit else None,
+                    None if line.debit else float(line.amount),
+                    voucher.narration,
+                ]
+            )
         workbook.save(self.path)
         return idempotency_key

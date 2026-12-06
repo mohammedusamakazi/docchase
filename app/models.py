@@ -1,4 +1,7 @@
-"""Database tables. One install serves one business (single-tenant), so there is no tenant column."""
+"""Database tables.
+
+One install serves one business (single-tenant), so there is no tenant column.
+"""
 
 from __future__ import annotations
 

@@ -62,8 +62,10 @@ class Voucher:
             party_ledger=data["party_ledger"],
             reference=data["reference"],
             narration=data.get("narration", ""),
-            lines=[VoucherLine(line["ledger"], Decimal(line["amount"]), bool(line["debit"]))
-                   for line in data["lines"]],
+            lines=[
+                VoucherLine(line["ledger"], Decimal(line["amount"]), bool(line["debit"]))
+                for line in data["lines"]
+            ],
         )
 
 
@@ -77,8 +79,7 @@ class LedgerConnector(Protocol):
         ...
 
 
-def draft_purchase_voucher(fields: dict[str, str], party_ledger: str, spec: LedgerSpec
-                           ) -> Voucher:
+def draft_purchase_voucher(fields: dict[str, str], party_ledger: str, spec: LedgerSpec) -> Voucher:
     """Purchase voucher from a checked purchase bill: Dr purchase + input tax, Cr supplier."""
     taxable = parse_amount(fields.get("taxable_value")) or Decimal("0")
     total = parse_amount(fields.get("total_amount"))
@@ -88,8 +89,11 @@ def draft_purchase_voucher(fields: dict[str, str], party_ledger: str, spec: Ledg
     lines: list[VoucherLine] = []
     if taxable:
         lines.append(VoucherLine(spec.purchase_ledger, taxable, debit=True))
-    for name, ledger in (("cgst", spec.cgst_ledger), ("sgst", spec.sgst_ledger),
-                         ("igst", spec.igst_ledger)):
+    for name, ledger in (
+        ("cgst", spec.cgst_ledger),
+        ("sgst", spec.sgst_ledger),
+        ("igst", spec.igst_ledger),
+    ):
         amount = parse_amount(fields.get(name))
         if amount:
             lines.append(VoucherLine(ledger, amount, debit=True))

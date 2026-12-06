@@ -1,0 +1,55 @@
+# One release = one business. Nothing is shared between releases.
+image:
+  repository: ghcr.io/mohammedusamakazi/muk-backoffice
+  tag: dev
+  pullPolicy: IfNotPresent
+
+preset: ca-firm
+demoMode: false
+
+# Secrets are never put in values. Create this Secret first (see docs/production.md):
+#   kubectl create secret generic muk-backoffice --from-env-file=.env
+existingSecret: muk-backoffice
+
+app:
+  replicas: 1
+  resources:
+    requests: {cpu: 250m, memory: 512Mi}
+    limits: {memory: 1Gi}
+worker:
+  replicas: 1
+  intervalSeconds: 30
+  resources:
+    requests: {cpu: 500m, memory: 1Gi}
+    limits: {memory: 2Gi}
+
+postgres:
+  # Set enabled: false and put MUK_DATABASE_URL in the Secret to use a managed database.
+  enabled: true
+  image: postgres:17.12-trixie
+  storage: 10Gi
+
+ollama:
+  enabled: true
+  image: ollama/ollama:0.40.21
+  textModel: qwen3:8b
+  visionModel: qwen3-vl:8b
+  storage: 30Gi
+  resources:
+    requests: {cpu: "2", memory: 12Gi}
+    limits: {memory: 16Gi}
+  gpu: false
+
+documents:
+  storage: 20Gi
+
+ingress:
+  enabled: false
+  className: ""
+  host: ""
+  tls: []
+
+networkPolicy:
+  # Only the app, worker and (if enabled) Ollama may talk to each other; egress to the internet
+  # is limited to what the configured integrations need.
+  enabled: true

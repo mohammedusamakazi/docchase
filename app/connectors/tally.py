@@ -1,8 +1,11 @@
-"""TallyPrime through its XML-over-HTTP interface (enable it in Tally: F1 > Settings > Connectivity).
+"""TallyPrime through its XML-over-HTTP interface.
+
+Enable it in Tally: F1 > Settings > Connectivity.
 
 Tally runs on the same office machine, so this traffic never leaves it.
 Vouchers carry the idempotency key as REMOTEID, which Tally keeps unique: a retried post is
-rejected as "already exists", which the connector treats as success, so it never creates a duplicate.
+rejected as "already exists", which the connector treats as success, so it never creates a
+duplicate.
 
 Verified against the simulator's implementation of this interface (simulator/tally.py). Check the
 request formats against your TallyPrime release before going live (docs/onboarding.md).
@@ -84,13 +87,15 @@ def parse_bills(xml: str) -> list[OutstandingBill]:
 
     def flush() -> None:
         if current.get("party") and current.get("amount"):
-            bills.append(OutstandingBill(
-                party_ledger=current["party"],
-                reference=current.get("ref", ""),
-                bill_date=_parse_tally_date(current.get("date")),
-                due_date=_parse_tally_date(current.get("due")),
-                amount=abs(Decimal(re.sub(r"[^\d.\-]", "", current["amount"]))),
-            ))
+            bills.append(
+                OutstandingBill(
+                    party_ledger=current["party"],
+                    reference=current.get("ref", ""),
+                    bill_date=_parse_tally_date(current.get("date")),
+                    due_date=_parse_tally_date(current.get("due")),
+                    amount=abs(Decimal(re.sub(r"[^\d.\-]", "", current["amount"]))),
+                )
+            )
 
     for element in root.iter():
         if element.tag == "BILLFIXED":
@@ -117,8 +122,9 @@ class TallyConnector:
 
     def _request(self, xml: str) -> str:
         try:
-            response = self._client.post("/", content=xml.encode("utf-8"),
-                                         headers={"Content-Type": "text/xml"})
+            response = self._client.post(
+                "/", content=xml.encode("utf-8"), headers={"Content-Type": "text/xml"}
+            )
             response.raise_for_status()
         except httpx.HTTPError as exc:
             raise ConnectorError(f"Tally is not reachable: {exc}") from exc

@@ -1,0 +1,113 @@
+# The whole system on one machine. Run through the Makefile, which passes versions.env and your
+# .env:  docker compose --env-file versions.env --env-file .env -f deploy/compose/compose.yaml up -d
+# Profiles: "demo" adds the WhatsApp/Tally simulator; "tunnel" adds a Cloudflare Tunnel so
+# WhatsApp can reach the webhook without opening a port on the office router.
+name: muk-backoffice
+
+x-app-env: &app-env
+  MUK_DATABASE_URL: postgresql+psycopg://muk:${POSTGRES_PASSWORD:?set in .env}@postgres:5432/muk
+  MUK_PRESET: ${MUK_PRESET:-ca-firm}
+  MUK_DATA_DIR: /srv/data
+  MUK_DEMO_MODE: ${MUK_DEMO_MODE:-false}
+  MUK_SESSION_SECRET: ${MUK_SESSION_SECRET:?set in .env}
+  MUK_OWNER_USERNAME: ${MUK_OWNER_USERNAME:-owner}
+  MUK_OWNER_PASSWORD: ${MUK_OWNER_PASSWORD:-}
+  MUK_OWNER_PHONE: ${MUK_OWNER_PHONE:-}
+  MUK_OLLAMA_URL: http://ollama:11434
+  MUK_TEXT_MODEL: ${MUK_TEXT_MODEL:-qwen3:8b}
+  MUK_VISION_MODEL: ${MUK_VISION_MODEL:-qwen3-vl:8b}
+  MUK_CLOUD_ENABLED: ${MUK_CLOUD_ENABLED:-false}
+  MUK_CLOUD_PROVIDER: ${MUK_CLOUD_PROVIDER:-anthropic}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  MUK_WHATSAPP_BASE_URL: ${MUK_WHATSAPP_BASE_URL:-https://graph.facebook.com}
+  MUK_WHATSAPP_PHONE_NUMBER_ID: ${MUK_WHATSAPP_PHONE_NUMBER_ID:-}
+  MUK_WHATSAPP_TOKEN: ${MUK_WHATSAPP_TOKEN:-}
+  MUK_WHATSAPP_APP_SECRET: ${MUK_WHATSAPP_APP_SECRET:-}
+  MUK_WHATSAPP_VERIFY_TOKEN: ${MUK_WHATSAPP_VERIFY_TOKEN:-}
+  MUK_LEDGER: ${MUK_LEDGER:-tally}
+  MUK_TALLY_URL: ${MUK_TALLY_URL:-http://host.docker.internal:9000}
+  MUK_TALLY_COMPANY: ${MUK_TALLY_COMPANY:-}
+
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE}
+    environment:
+      POSTGRES_USER: muk
+      POSTGRES_DB: muk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U muk -d muk"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  ollama:
+    image: ${OLLAMA_IMAGE}
+    volumes: [models:/root/.ollama]
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+    restart: unless-stopped
+    # GPU users: uncomment to pass an NVIDIA GPU through.
+    # deploy: {resources: {reservations: {devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]}}}
+
+  models:
+    # One-shot: pulls the configured models into the shared volume, then exits.
+    image: ${OLLAMA_IMAGE}
+    depends_on: [ollama]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["sh", "-c", "ollama pull ${MUK_TEXT_MODEL:-qwen3:8b} && ollama pull ${MUK_VISION_MODEL:-qwen3-vl:8b}"]
+    restart: "no"
+
+  app:
+    image: ${IMAGE_PREFIX}:${IMAGE_TAG}
+    build:
+      context: ../..
+      target: app
+      args: {PYTHON_IMAGE: "${PYTHON_IMAGE}", NODE_IMAGE: "${NODE_IMAGE}"}
+    environment: *app-env
+    volumes: [documents:/srv/data]
+    ports: ["${MUK_BIND:-127.0.0.1}:8000:8000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    restart: unless-stopped
+
+  worker:
+    image: ${IMAGE_PREFIX}:${IMAGE_TAG}
+    environment: *app-env
+    volumes: [documents:/srv/data]
+    command: ["python", "-m", "app.worker", "--interval", "${MUK_WORKER_INTERVAL:-30}"]
+    depends_on:
+      app: {condition: service_healthy}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    restart: unless-stopped
+
+  simulator:
+    profiles: [demo]
+    image: ${IMAGE_PREFIX}-simulator:${IMAGE_TAG}
+    build:
+      context: ../..
+      target: simulator
+      args: {PYTHON_IMAGE: "${PYTHON_IMAGE}", NODE_IMAGE: "${NODE_IMAGE}"}
+    environment:
+      SIM_APP_WEBHOOK: http://app:8000/webhooks/whatsapp
+      SIM_APP_SECRET: ${MUK_WHATSAPP_APP_SECRET:-}
+      SIM_PUBLIC_URL: http://simulator:8090
+      SIM_SCENARIO: simulator/scenarios/${MUK_PRESET:-ca-firm}.yaml
+    ports: ["127.0.0.1:8090:8090"]
+
+  tunnel:
+    profiles: [tunnel]
+    image: ${CLOUDFLARED_IMAGE}
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set in .env to use the tunnel}
+    depends_on: [app]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  models:
+  documents:

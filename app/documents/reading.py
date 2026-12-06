@@ -51,8 +51,11 @@ def _decode_einvoice_qr(text: str) -> dict[str, str]:
     try:
         padded = parts[1] + "=" * (-len(parts[1]) % 4)
         payload = json.loads(base64.urlsafe_b64decode(padded))
-        data: dict[str, Any] = json.loads(payload["data"]) if isinstance(
-            payload.get("data"), str) else payload.get("data", {})
+        data: dict[str, Any] = (
+            json.loads(payload["data"])
+            if isinstance(payload.get("data"), str)
+            else payload.get("data", {})
+        )
     except (ValueError, KeyError, TypeError):
         return {}
     mapping = {
@@ -116,18 +119,25 @@ def _ocr_paddle(image: PILImage.Image) -> tuple[str, float]:
     return "\n".join(lines), (sum(scores) / len(scores)) if scores else 0.0
 
 
-def read_file(data: bytes, media_type: str, ocr_engine: str = "tesseract",
-              max_pages: int = 3) -> ReadInput:
+def read_file(
+    data: bytes, media_type: str, ocr_engine: str = "tesseract", max_pages: int = 3
+) -> ReadInput:
     if media_type == "application/pdf":
         return _read_pdf(data, ocr_engine, max_pages)
     if media_type.startswith("image/"):
         image = ImageOps.exif_transpose(PILImage.open(io.BytesIO(data))).convert("RGB")
         text, quality = _ocr(image, ocr_engine)
-        return ReadInput(text=text, images=[_png(image)], qr_fields=_read_qr(image),
-                         text_source="ocr", ocr_quality=quality)
+        return ReadInput(
+            text=text,
+            images=[_png(image)],
+            qr_fields=_read_qr(image),
+            text_source="ocr",
+            ocr_quality=quality,
+        )
     if media_type.startswith("text/"):
-        return ReadInput(text=data.decode("utf-8", "replace"), text_source="pdf_text",
-                         ocr_quality=1.0)
+        return ReadInput(
+            text=data.decode("utf-8", "replace"), text_source="pdf_text", ocr_quality=1.0
+        )
     return ReadInput(text="")
 
 
@@ -147,13 +157,19 @@ def _read_pdf(data: bytes, ocr_engine: str, max_pages: int) -> ReadInput:
             break
     images = [_png(p) for p in pages]
     if len(text.strip()) >= MIN_TEXT_CHARS:
-        return ReadInput(text=text, images=images, qr_fields=qr, text_source="pdf_text",
-                         ocr_quality=1.0)
+        return ReadInput(
+            text=text, images=images, qr_fields=qr, text_source="pdf_text", ocr_quality=1.0
+        )
     # A scanned PDF: no text layer, so OCR the rendered pages.
     ocr_parts, qualities = [], []
     for page_image in pages:
         page_text, quality = _ocr(page_image, ocr_engine)
         ocr_parts.append(page_text)
         qualities.append(quality)
-    return ReadInput(text="\n".join(ocr_parts), images=images, qr_fields=qr, text_source="ocr",
-                     ocr_quality=min(qualities) if qualities else 0.0)
+    return ReadInput(
+        text="\n".join(ocr_parts),
+        images=images,
+        qr_fields=qr,
+        text_source="ocr",
+        ocr_quality=min(qualities) if qualities else 0.0,
+    )

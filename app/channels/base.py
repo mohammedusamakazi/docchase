@@ -32,8 +32,9 @@ class ChannelError(RuntimeError):
 class Channel(Protocol):
     name: str
 
-    def send_template(self, to: str, template_name: str, language: str, params: list[str],
-                      rendered_text: str) -> str:
+    def send_template(
+        self, to: str, template_name: str, language: str, params: list[str], rendered_text: str
+    ) -> str:
         """Send an approved template. Returns the provider's message id."""
         ...
 

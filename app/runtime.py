@@ -58,8 +58,15 @@ def advance_clock(session: Session, seconds: float, actor: str) -> datetime:
     stored = _get(session, CLOCK_OFFSET) or {"seconds": 0}
     _put(session, CLOCK_OFFSET, {"seconds": float(stored["seconds"]) + seconds})
     moved = now(session)
-    audit.record(session, actor=actor, event="demo_clock_advanced", entity="clock",
-                 entity_id="demo", data={"seconds": seconds, "now": moved.isoformat()}, now=moved)
+    audit.record(
+        session,
+        actor=actor,
+        event="demo_clock_advanced",
+        entity="clock",
+        entity_id="demo",
+        data={"seconds": seconds, "now": moved.isoformat()},
+        now=moved,
+    )
     return moved
 
 
@@ -73,8 +80,15 @@ def kill_switch_on(session: Session) -> bool:
 
 def set_kill_switch(session: Session, on: bool, actor: str) -> None:
     _put(session, KILL_SWITCH, {"on": on})
-    audit.record(session, actor=actor, event="kill_switch_changed", entity="settings",
-                 entity_id=KILL_SWITCH, data={"on": on}, now=now(session))
+    audit.record(
+        session,
+        actor=actor,
+        event="kill_switch_changed",
+        entity="settings",
+        entity_id=KILL_SWITCH,
+        data={"on": on},
+        now=now(session),
+    )
 
 
 # ------------------------------------------------------------------ autonomy
@@ -93,8 +107,9 @@ def autonomy_levels(session: Session, preset: Preset) -> dict[str, Autonomy]:
     return levels
 
 
-def set_autonomy(session: Session, action_type: str, level: Autonomy, actor: str,
-                 reason: str) -> None:
+def set_autonomy(
+    session: Session, action_type: str, level: Autonomy, actor: str, reason: str
+) -> None:
     if action_type not in TIERS:
         raise ValueError(f"unknown action type {action_type}")
     if TIERS[action_type] is Tier.APPROVAL and level > Autonomy.SUGGEST:
@@ -103,6 +118,12 @@ def set_autonomy(session: Session, action_type: str, level: Autonomy, actor: str
     previous = stored.get(action_type)
     stored[action_type] = int(level)
     _put(session, AUTONOMY, stored)
-    audit.record(session, actor=actor, event="autonomy_changed", entity="settings",
-                 entity_id=action_type,
-                 data={"from": previous, "to": int(level), "reason": reason}, now=now(session))
+    audit.record(
+        session,
+        actor=actor,
+        event="autonomy_changed",
+        entity="settings",
+        entity_id=action_type,
+        data={"from": previous, "to": int(level), "reason": reason},
+        now=now(session),
+    )

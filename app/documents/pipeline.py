@@ -83,9 +83,15 @@ class Extraction:
 
     @property
     def layout_key(self) -> str:
-        party = self.fields.get("supplier_gstin") or self.fields.get("seller_gstin") or \
-            self.fields.get("supplier_name") or self.fields.get("contractor_name") or \
-            self.fields.get("merchant_name") or self.fields.get("bank_name") or "unknown"
+        party = (
+            self.fields.get("supplier_gstin")
+            or self.fields.get("seller_gstin")
+            or self.fields.get("supplier_name")
+            or self.fields.get("contractor_name")
+            or self.fields.get("merchant_name")
+            or self.fields.get("bank_name")
+            or "unknown"
+        )
         return hashlib.sha1(f"{self.doc_type}:{party.lower()}".encode()).hexdigest()[:16]
 
 
@@ -103,8 +109,9 @@ class DocumentPipeline:
         prompt = ["Extract the fields of this document."]
         if ctx.history.examples:
             prompt.append("Past corrections made by staff for this supplier's layout:")
-            prompt += [f"- {f}: read as '{w}', correct is '{r}'" for f, w, r in
-                       ctx.history.examples[:5]]
+            prompt += [
+                f"- {f}: read as '{w}', correct is '{r}'" for f, w, r in ctx.history.examples[:5]
+            ]
         if read.text.strip():
             prompt += ["", "<document_text>", read.text[:20000], "</document_text>"]
         return ModelRequest(
@@ -160,13 +167,22 @@ class DocumentPipeline:
                 fields.setdefault(name, value)
 
         extraction = self._score(doc_type, fields, read, ctx, qr, routes, second={})
-        if extraction.status == "needs_review" and self.router.cloud_available and \
-                self._critical_uncertain(extraction):
+        if (
+            extraction.status == "needs_review"
+            and self.router.cloud_available
+            and self._critical_uncertain(extraction)
+        ):
             extraction = self._second_route(extraction, read, ctx, qr, routes)
         return extraction
 
-    def _second_route(self, first: Extraction, read: ReadInput, ctx: DocumentContext,
-                      qr: dict[str, str], routes: list[str]) -> Extraction:
+    def _second_route(
+        self,
+        first: Extraction,
+        read: ReadInput,
+        ctx: DocumentContext,
+        qr: dict[str, str],
+        routes: list[str],
+    ) -> Extraction:
         try:
             result = self.router.cloud(self._request(read, ctx, with_images=bool(read.images)))
         except ModelError as exc:
@@ -182,28 +198,41 @@ class DocumentPipeline:
 
     # ------------------------------------------------------------------ scoring
 
-    def _score(self, doc_type: DocType, fields: dict[str, str], read: ReadInput,
-               ctx: DocumentContext, qr: dict[str, str], routes: list[str],
-               second: dict[str, str]) -> Extraction:
-        checks = run_checks(fields, ctx.today, period=ctx.period,
-                            known_invoice_numbers=ctx.known_numbers)
+    def _score(
+        self,
+        doc_type: DocType,
+        fields: dict[str, str],
+        read: ReadInput,
+        ctx: DocumentContext,
+        qr: dict[str, str],
+        routes: list[str],
+        second: dict[str, str],
+    ) -> Extraction:
+        checks = run_checks(
+            fields, ctx.today, period=ctx.period, known_invoice_numbers=ctx.known_numbers
+        )
         rule_candidates = candidates(read.text)
         scores: dict[str, float] = {}
         alternatives: dict[str, str] = {}
         for name, value in fields.items():
-            agree = value in rule_candidates.get(name, set()) or qr.get(name) == value or \
-                second.get(name) == value
+            agree = (
+                value in rule_candidates.get(name, set())
+                or qr.get(name) == value
+                or second.get(name) == value
+            )
             if name in NAME_FIELDS:
                 agree = agree or self._matches_known_party(value, ctx)
             if second.get(name) and second[name] != value:
                 alternatives[name] = second[name]
                 agree = False
-            scores[name] = conf.score(conf.Evidence(
-                grounded=grounded(name, value, read.text) or qr.get(name) == value,
-                agreement=agree,
-                checks_passed=checks.passed.get(name),
-                clean_history=ctx.history.clean,
-            ))
+            scores[name] = conf.score(
+                conf.Evidence(
+                    grounded=grounded(name, value, read.text) or qr.get(name) == value,
+                    agreement=agree,
+                    checks_passed=checks.passed.get(name),
+                    clean_history=ctx.history.clean,
+                )
+            )
 
         reasons = list(checks.problems)
         if any("duplicate" in p for p in checks.problems):
@@ -224,38 +253,45 @@ class DocumentPipeline:
                 status = "needs_review"
         for name, alt in alternatives.items():
             reasons.append(f"{name}: routes disagree ('{fields[name]}' vs '{alt}')")
-        return Extraction(doc_type, fields, scores, checks, list(routes), status, reasons,
-                          alternatives)
+        return Extraction(
+            doc_type, fields, scores, checks, list(routes), status, reasons, alternatives
+        )
 
-    def rescore(self, extraction: Extraction, read: ReadInput, ctx: DocumentContext
-                ) -> Extraction:
+    def rescore(self, extraction: Extraction, read: ReadInput, ctx: DocumentContext) -> Extraction:
         """Score the same fields again with more context (e.g. the layout's track record)."""
         if extraction.status not in {"auto_accepted", "needs_review"}:
             return extraction
         qr = {k: normalise(k, v) for k, v in read.qr_fields.items()}
-        rescored = self._score(extraction.doc_type, extraction.fields, read, ctx, qr,
-                               extraction.routes, second={})
+        rescored = self._score(
+            extraction.doc_type, extraction.fields, read, ctx, qr, extraction.routes, second={}
+        )
         rescored.alternatives = extraction.alternatives
         for name, alt in extraction.alternatives.items():
-            rescored.confidence[name] = min(rescored.confidence.get(name, 0.0),
-                                            conf.FAILED_CHECK_CAP)
+            rescored.confidence[name] = min(
+                rescored.confidence.get(name, 0.0), conf.FAILED_CHECK_CAP
+            )
             if rescored.status == "auto_accepted":
                 rescored.status = "needs_review"
-            rescored.reasons.append(f"{name}: routes disagree ('{extraction.fields[name]}' "
-                                    f"vs '{alt}')")
+            rescored.reasons.append(
+                f"{name}: routes disagree ('{extraction.fields[name]}' vs '{alt}')"
+            )
         return rescored
 
     @staticmethod
     def _critical_uncertain(extraction: Extraction) -> bool:
-        return any(extraction.confidence.get(f, 0.0) < CRITICAL_THRESHOLD
-                   for f in REQUIRED[extraction.doc_type]) or extraction.doc_type == DocType.OTHER
+        return (
+            any(
+                extraction.confidence.get(f, 0.0) < CRITICAL_THRESHOLD
+                for f in REQUIRED[extraction.doc_type]
+            )
+            or extraction.doc_type == DocType.OTHER
+        )
 
     @staticmethod
     def _matches_known_party(value: str, ctx: DocumentContext) -> bool:
         names = [n for n in [ctx.sender_name, *ctx.known_party_names] if n]
         lowered = value.lower()
-        return any(difflib.SequenceMatcher(None, lowered, n.lower()).ratio() >= 0.85
-                   for n in names)
+        return any(difflib.SequenceMatcher(None, lowered, n.lower()).ratio() >= 0.85 for n in names)
 
     @staticmethod
     def _unreadable(reason: str, routes: list[str]) -> Extraction:

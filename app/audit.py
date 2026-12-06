@@ -28,8 +28,15 @@ def _canonical(entry: dict[str, Any]) -> str:
     return json.dumps(entry, sort_keys=True, separators=(",", ":"), default=str)
 
 
-def compute_hash(prev_hash: str, ts: datetime, actor: str, event: str, entity: str,
-                 entity_id: str, data: dict[str, Any]) -> str:
+def compute_hash(
+    prev_hash: str,
+    ts: datetime,
+    actor: str,
+    event: str,
+    entity: str,
+    entity_id: str,
+    data: dict[str, Any],
+) -> str:
     body = _canonical(
         {
             "ts": ts.astimezone(UTC).isoformat(),
@@ -43,8 +50,16 @@ def compute_hash(prev_hash: str, ts: datetime, actor: str, event: str, entity: s
     return hashlib.sha256((prev_hash + body).encode("utf-8")).hexdigest()
 
 
-def record(session: Session, *, actor: str, event: str, entity: str, entity_id: object,
-           data: dict[str, Any] | None = None, now: datetime | None = None) -> AuditEntry:
+def record(
+    session: Session,
+    *,
+    actor: str,
+    event: str,
+    entity: str,
+    entity_id: object,
+    data: dict[str, Any] | None = None,
+    now: datetime | None = None,
+) -> AuditEntry:
     if session.bind is not None and session.bind.dialect.name == "postgresql":
         session.execute(text("SELECT pg_advisory_xact_lock(:id)"), {"id": _LOCK_ID})
     last = session.execute(
@@ -81,9 +96,16 @@ def verify_chain(session: Session, batch: int = 1000) -> ChainReport:
     checked = 0
     last_id = 0
     while True:
-        rows = session.execute(
-            select(AuditEntry).where(AuditEntry.id > last_id).order_by(AuditEntry.id).limit(batch)
-        ).scalars().all()
+        rows = (
+            session.execute(
+                select(AuditEntry)
+                .where(AuditEntry.id > last_id)
+                .order_by(AuditEntry.id)
+                .limit(batch)
+            )
+            .scalars()
+            .all()
+        )
         if not rows:
             return ChainReport(ok=True, checked=checked)
         for row in rows:

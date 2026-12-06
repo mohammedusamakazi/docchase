@@ -17,8 +17,13 @@ from app.channels.base import Attachment, ChannelError, InboundMessage
 from app.config import Settings
 
 LANGUAGE_CODES = {"en": "en", "hi": "hi", "hinglish": "en"}
-_EXTENSIONS = {"application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png",
-               "image/webp": "webp", "audio/ogg": "ogg"}
+_EXTENSIONS = {
+    "application/pdf": "pdf",
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+    "audio/ogg": "ogg",
+}
 
 
 def verify_signature(app_secret: str, body: bytes, header: str | None) -> bool:
@@ -48,29 +53,36 @@ class WhatsAppChannel:
             raise ChannelError(f"WhatsApp send failed: {exc}") from exc
         return str(response.json()["messages"][0]["id"])
 
-    def send_template(self, to: str, template_name: str, language: str, params: list[str],
-                      rendered_text: str) -> str:
-        return self._post({
-            "messaging_product": "whatsapp",
-            "to": to.lstrip("+"),
-            "type": "template",
-            "template": {
-                "name": template_name,
-                "language": {"code": LANGUAGE_CODES.get(language, "en")},
-                "components": [{
-                    "type": "body",
-                    "parameters": [{"type": "text", "text": p} for p in params],
-                }],
-            },
-        })
+    def send_template(
+        self, to: str, template_name: str, language: str, params: list[str], rendered_text: str
+    ) -> str:
+        return self._post(
+            {
+                "messaging_product": "whatsapp",
+                "to": to.lstrip("+"),
+                "type": "template",
+                "template": {
+                    "name": template_name,
+                    "language": {"code": LANGUAGE_CODES.get(language, "en")},
+                    "components": [
+                        {
+                            "type": "body",
+                            "parameters": [{"type": "text", "text": p} for p in params],
+                        }
+                    ],
+                },
+            }
+        )
 
     def send_text(self, to: str, text: str) -> str:
-        return self._post({
-            "messaging_product": "whatsapp",
-            "to": to.lstrip("+"),
-            "type": "text",
-            "text": {"body": text, "preview_url": False},
-        })
+        return self._post(
+            {
+                "messaging_product": "whatsapp",
+                "to": to.lstrip("+"),
+                "type": "text",
+                "text": {"body": text, "preview_url": False},
+            }
+        )
 
     def download_media(self, media_id: str) -> tuple[bytes, str]:
         try:
@@ -96,8 +108,13 @@ class WhatsAppChannel:
         kind = raw.get("type", "text")
         sender = "+" + str(raw["from"]).lstrip("+")
         received = datetime.fromtimestamp(int(raw.get("timestamp", "0")), tz=UTC)
-        message = InboundMessage(channel=self.name, external_id=str(raw["id"]), sender=sender,
-                                 text="", received_at=received)
+        message = InboundMessage(
+            channel=self.name,
+            external_id=str(raw["id"]),
+            sender=sender,
+            text="",
+            received_at=received,
+        )
         if kind == "text":
             message.text = raw.get("text", {}).get("body", "")
         elif kind in {"image", "document", "audio"}:

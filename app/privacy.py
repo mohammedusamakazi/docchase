@@ -23,10 +23,24 @@ _PATTERNS: dict[str, str] = {
     "EMAIL_ADDRESS": r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b",
 }
 # Keys whose values are never masked: identifiers the system needs to work.
-_KEEP_KEYS = frozenset({
-    "gstin", "supplier_gstin", "buyer_gstin", "invoice_number", "amount", "total_amount",
-    "taxable_value", "cgst", "sgst", "igst", "hash", "sha256", "idempotency_key", "short_code",
-})
+_KEEP_KEYS = frozenset(
+    {
+        "gstin",
+        "supplier_gstin",
+        "buyer_gstin",
+        "invoice_number",
+        "amount",
+        "total_amount",
+        "taxable_value",
+        "cgst",
+        "sgst",
+        "igst",
+        "hash",
+        "sha256",
+        "idempotency_key",
+        "short_code",
+    }
+)
 
 
 class Masker(Protocol):
@@ -49,10 +63,12 @@ class PresidioMasker:
         from presidio_analyzer.nlp_engine import NlpEngineProvider
         from presidio_anonymizer import AnonymizerEngine
 
-        nlp = NlpEngineProvider(nlp_configuration={
-            "nlp_engine_name": "spacy",
-            "models": [{"lang_code": "en", "model_name": "en_core_web_sm"}],
-        }).create_engine()
+        nlp = NlpEngineProvider(
+            nlp_configuration={
+                "nlp_engine_name": "spacy",
+                "models": [{"lang_code": "en", "model_name": "en_core_web_sm"}],
+            }
+        ).create_engine()
         self._analyzer = AnalyzerEngine(nlp_engine=nlp, supported_languages=["en"])
         for name, regex in _PATTERNS.items():
             if name == "EMAIL_ADDRESS":

@@ -33,9 +33,14 @@ from app.privacy import mask_text
 
 
 class ModelRouter:
-    def __init__(self, session: Session | None, settings: Settings | None = None,
-                 local: ModelProvider | None = None, cloud: ModelProvider | None = None,
-                 now: datetime | None = None) -> None:
+    def __init__(
+        self,
+        session: Session | None,
+        settings: Settings | None = None,
+        local: ModelProvider | None = None,
+        cloud: ModelProvider | None = None,
+        now: datetime | None = None,
+    ) -> None:
         self.session = session
         self.settings = settings or get_settings()
         self._local = local
@@ -43,7 +48,8 @@ class ModelRouter:
         self._now = now or datetime.now(UTC)
         self.calls: list[ModelCall] = []
 
-    # Providers are created lazily so a test or an offline install never imports what it does not use.
+    # Providers are created lazily, so a test or an offline install never imports what it does
+    # not use.
     @property
     def local_provider(self) -> ModelProvider:
         if self._local is None:
@@ -86,8 +92,8 @@ class ModelRouter:
         return self._call(self.cloud_provider, masked, model)
 
     def spend_usd(self, since: datetime) -> float:
-        if self.session is None:  # offline evals: no database, spend tracked by the eval runner
-            return 0.0
+        if self.session is None:  # offline evals: no database, so count this run's own calls
+            return sum(c.cost_usd or 0.0 for c in self.calls)
         total = self.session.execute(
             select(func.coalesce(func.sum(ModelCall.cost_usd), 0.0)).where(
                 ModelCall.created_at >= since
@@ -107,8 +113,13 @@ class ModelRouter:
         digest = hashlib.sha256(
             json.dumps([request.system, request.prompt, request.schema], sort_keys=True).encode()
         ).hexdigest()
-        call = ModelCall(purpose=request.purpose, provider=provider.name, model=model,
-                         prompt_sha256=digest, created_at=self._now)
+        call = ModelCall(
+            purpose=request.purpose,
+            provider=provider.name,
+            model=model,
+            prompt_sha256=digest,
+            created_at=self._now,
+        )
         try:
             result = provider.generate_json(request, model)
         except ModelError as exc:
@@ -131,12 +142,22 @@ class ModelRouter:
         self.session.add(call)
         self.session.flush()
         audit.record(
-            self.session, actor="system", event="model_call", entity="model_call",
+            self.session,
+            actor="system",
+            event="model_call",
+            entity="model_call",
             entity_id=call.id,
-            data={"purpose": call.purpose, "provider": call.provider, "model": call.model,
-                  "input_tokens": call.input_tokens, "output_tokens": call.output_tokens,
-                  "cost_usd": round(call.cost_usd, 6), "latency_ms": call.latency_ms,
-                  "prompt_sha256": call.prompt_sha256, "ok": call.ok, "error": call.error},
+            data={
+                "purpose": call.purpose,
+                "provider": call.provider,
+                "model": call.model,
+                "input_tokens": call.input_tokens,
+                "output_tokens": call.output_tokens,
+                "cost_usd": round(call.cost_usd, 6),
+                "latency_ms": call.latency_ms,
+                "prompt_sha256": call.prompt_sha256,
+                "ok": call.ok,
+                "error": call.error,
+            },
             now=self._now,
         )
-

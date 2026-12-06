@@ -42,24 +42,30 @@ class TallyBook:
                 errors += 1
                 line_error = f"Voucher with REMOTEID {remote_id} already exists"
                 continue
-            lines = [(e.findtext("LEDGERNAME", ""), Decimal(e.findtext("AMOUNT", "0")))
-                     for e in voucher.iter("ALLLEDGERENTRIES.LIST")]
+            lines = [
+                (e.findtext("LEDGERNAME", ""), Decimal(e.findtext("AMOUNT", "0")))
+                for e in voucher.iter("ALLLEDGERENTRIES.LIST")
+            ]
             if sum(amount for _, amount in lines) != 0:
                 errors += 1
                 line_error = "Voucher totals do not match"
                 continue
-            self.vouchers.append({
-                "remote_id": remote_id,
-                "type": voucher.get("VCHTYPE"),
-                "date": voucher.findtext("DATE"),
-                "reference": voucher.findtext("REFERENCE"),
-                "party": voucher.findtext("PARTYLEDGERNAME"),
-                "lines": [{"ledger": n, "amount": str(a)} for n, a in lines],
-            })
+            self.vouchers.append(
+                {
+                    "remote_id": remote_id,
+                    "type": voucher.get("VCHTYPE"),
+                    "date": voucher.findtext("DATE"),
+                    "reference": voucher.findtext("REFERENCE"),
+                    "party": voucher.findtext("PARTYLEDGERNAME"),
+                    "lines": [{"ledger": n, "amount": str(a)} for n, a in lines],
+                }
+            )
             created += 1
-        return (f"<RESPONSE><CREATED>{created}</CREATED><ALTERED>0</ALTERED>"
-                f"<ERRORS>{errors}</ERRORS><LINEERROR>{escape(line_error)}</LINEERROR>"
-                "</RESPONSE>")
+        return (
+            f"<RESPONSE><CREATED>{created}</CREATED><ALTERED>0</ALTERED>"
+            f"<ERRORS>{errors}</ERRORS><LINEERROR>{escape(line_error)}</LINEERROR>"
+            "</RESPONSE>"
+        )
 
     def _bills(self) -> str:
         parts = ["<ENVELOPE>"]

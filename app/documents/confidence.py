@@ -39,8 +39,9 @@ def score(evidence: Evidence) -> float:
     value += AGREEMENT if evidence.agreement else 0.0
     # A field with no applicable check gets the check weight only when it is grounded and agreed,
     # so "no check" never counts as more evidence than a passed check.
-    if evidence.checks_passed or (evidence.checks_passed is None and evidence.grounded
-                                  and evidence.agreement):
+    if evidence.checks_passed or (
+        evidence.checks_passed is None and evidence.grounded and evidence.agreement
+    ):
         value += CHECKS
     value += HISTORY if evidence.clean_history else 0.0
     return round(min(value, 1.0), 2)

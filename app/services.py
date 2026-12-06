@@ -55,11 +55,16 @@ def build_ledger(settings: Settings) -> LedgerConnector | None:
     return None
 
 
-def build_services(session: Session, *, settings: Settings | None = None,
-                   preset: Preset | None = None, router: ModelRouter | None = None,
-                   channels: dict[str, Channel] | None = None,
-                   ledger: LedgerConnector | None = None,
-                   now: datetime | None = None) -> Services:
+def build_services(
+    session: Session,
+    *,
+    settings: Settings | None = None,
+    preset: Preset | None = None,
+    router: ModelRouter | None = None,
+    channels: dict[str, Channel] | None = None,
+    ledger: LedgerConnector | None = None,
+    now: datetime | None = None,
+) -> Services:
     settings = settings or get_settings()
     moment = now or runtime.now(session)
     return Services(
