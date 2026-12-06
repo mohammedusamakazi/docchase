@@ -1,0 +1,2 @@
+# Optional: Claude as an opt-in model provider (direct API, Amazon Bedrock or Google Vertex AI).
+anthropic[bedrock,vertex]==2.17.0

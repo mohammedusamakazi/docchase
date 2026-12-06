@@ -1,0 +1,31 @@
+# A building contractor collecting subcontractor RA bills and site receipts, and stage payments.
+name: builder
+business_name: MUK Build
+languages: [en, hi, hinglish]
+tone: firm
+checklists:
+  - counterparty_kind: subcontractor
+    due_day: 3
+    items:
+      - {code: ra_bill, label: "running-account bill", doc_types: [ra_bill]}
+      - {code: material_receipts, label: "material receipts", doc_types: [expense_receipt, delivery_challan], required: false}
+chase_payments: true
+payment_link_template: "upi://pay?pa=mukbuild@upi&am={amount}&tn={reference}"
+cadence:
+  first_reminder_days_before_due: 2
+  repeat_every_days: 2
+  max_reminders: 4
+  max_per_counterparty_per_week: 3
+  max_outbound_per_day: 100
+  quiet_hours: [20, 8]
+ledger:
+  purchase_ledger: "Subcontract Charges"
+  draft_vouchers_for: []
+autonomy: {}
+money_approval_role: owner
+minutes_saved:
+  send_template_reminder: 4
+  file_document: 4
+  record_promise: 2
+  record_payment: 3
+  document_read: 5

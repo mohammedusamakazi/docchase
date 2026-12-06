@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MUK simulator: counterparty phones</title>
+<style>
+  :root { --navy:#121A2B; --teal:#0E7C6B; --paper:#F6F5F1; --line:#D9D6CC; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--paper); color:var(--navy); }
+  header { padding:14px 20px; background:var(--navy); color:var(--paper); font-weight:600; letter-spacing:.02em; }
+  header small { font-weight:400; opacity:.75; margin-left:8px; }
+  main { display:grid; grid-template-columns: 260px 1fr; height: calc(100vh - 50px); }
+  aside { border-right:1px solid var(--line); overflow:auto; }
+  .contact { padding:12px 16px; border-bottom:1px solid var(--line); cursor:pointer; }
+  .contact.active { background:#fff; border-left:3px solid var(--teal); }
+  .contact b { display:block; } .contact span { font-size:12px; opacity:.7; }
+  section { display:flex; flex-direction:column; }
+  #thread { flex:1; overflow:auto; padding:20px; display:flex; flex-direction:column; gap:8px; }
+  .bubble { max-width:70%; padding:10px 12px; border-radius:10px; white-space:pre-wrap; line-height:1.4; font-size:14px; }
+  .out { align-self:flex-start; background:#fff; border:1px solid var(--line); }
+  .in { align-self:flex-end; background:var(--teal); color:#fff; }
+  .meta { font-size:11px; opacity:.7; margin-top:4px; }
+  form { display:flex; gap:8px; padding:12px; border-top:1px solid var(--line); background:#fff; }
+  input[type=text] { flex:1; padding:10px; border:1px solid var(--line); border-radius:6px; font:inherit; }
+  button { background:var(--navy); color:var(--paper); border:0; border-radius:6px; padding:10px 16px; font:inherit; cursor:pointer; }
+  .empty { margin:auto; opacity:.6; }
+</style>
+</head>
+<body>
+<header>Counterparty phones <small>WhatsApp simulator: messages here go to the agent exactly as WhatsApp would send them</small></header>
+<main>
+  <aside id="contacts"></aside>
+  <section>
+    <div id="thread"><p class="empty">Pick a contact on the left.</p></div>
+    <form id="composer">
+      <input type="text" id="text" placeholder="Type a reply (English, Hindi or Hinglish)" autocomplete="off">
+      <input type="file" id="file" accept="application/pdf,image/*,audio/*">
+      <button type="submit">Send</button>
+    </form>
+  </section>
+</main>
+<script>
+let active = null, data = { contacts: [], messages: [] };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+async function load() {
+  data = await (await fetch('/sim/conversations')).json();
+  const list = document.getElementById('contacts'); list.replaceChildren();
+  for (const c of data.contacts) {
+    const row = el('div', 'contact' + (active === c.phone ? ' active' : ''));
+    row.append(el('b', null, c.name), el('span', null, `${c.phone} · ${c.language || 'en'}`));
+    row.onclick = () => { active = c.phone; render(); load(); };
+    list.append(row);
+  }
+  render();
+}
+function render() {
+  const thread = document.getElementById('thread'); thread.replaceChildren();
+  if (!active) { thread.append(el('p', 'empty', 'Pick a contact on the left.')); return; }
+  for (const m of data.messages.filter(m => m.phone === active)) {
+    const b = el('div', 'bubble ' + m.direction, m.text || '');
+    if (m.filename) b.append(el('div', 'meta', 'Attachment: ' + m.filename));
+    b.append(el('div', 'meta', new Date(m.at * 1000).toLocaleString()));
+    thread.append(b);
+  }
+  thread.scrollTop = thread.scrollHeight;
+}
+document.getElementById('composer').onsubmit = async (event) => {
+  event.preventDefault();
+  if (!active) return;
+  const form = new FormData();
+  form.append('phone', active);
+  form.append('text', document.getElementById('text').value);
+  const file = document.getElementById('file').files[0];
+  if (file) form.append('file', file);
+  await fetch('/sim/send', { method: 'POST', body: form });
+  document.getElementById('text').value = ''; document.getElementById('file').value = '';
+  load();
+};
+load(); setInterval(load, 3000);
+</script>
+</body>
+</html>
