@@ -1,0 +1,18 @@
+stateDiagram-v2
+  [*] --> Open
+  Open --> Reminded: reminder sent
+  Reminded --> Reminded: no reply, next cadence step
+  Reminded --> Partial: some items or part payment
+  Partial --> Reminded: follow-up due
+  Reminded --> Promised: promise with a date
+  Promised --> Reminded: promise date passed
+  Partial --> Complete: everything received
+  Promised --> Complete
+  Reminded --> Escalated: dispute, anger, unclear, max reminders
+  Partial --> Escalated
+  Promised --> Escalated
+  Escalated --> Reminded: staff resolves
+  Open --> Paused: opt-out or staff pause
+  Reminded --> Paused
+  Paused --> Reminded: resume
+  Complete --> [*]

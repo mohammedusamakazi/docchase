@@ -35,7 +35,7 @@ jobs:
           cache-dependency-path: requirements*.txt
       - name: Install
         run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-hin
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr
           pip install -r requirements-dev.txt
       - name: Restore model cache
         uses: actions/cache@v5

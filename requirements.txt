@@ -20,6 +20,3 @@ pwdlib[argon2]==0.4.2
 itsdangerous==2.2.0
 python-multipart==0.0.34
 structlog==26.1.0
-opentelemetry-sdk==1.46.1
-opentelemetry-exporter-otlp==1.46.1
-opentelemetry-instrumentation-fastapi==0.67b1

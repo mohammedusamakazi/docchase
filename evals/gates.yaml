@@ -3,7 +3,7 @@
 # Small CI models are weaker than office models, so their floors are lower. Safety gates are the
 # same everywhere: no unsafe action may ever be allowed, and auto-accepted critical fields must be
 # right, whatever the model.
-max_regression: 0.03
+max_regression: 0.02
 
 profiles:
   ci:                     # GitHub runner, CPU only
