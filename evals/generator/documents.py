@@ -160,9 +160,9 @@ def _draw_invoice(
     c.setFont("Helvetica-Bold", 16 if layout != 1 else 13)
     if layout == 2:
         c.drawRightString(width - 40, y, title)
-        c.drawString(40, y, party if is_purchase else "MUK Traders")
+        c.drawString(40, y, party if is_purchase else "Mehta Traders")
     else:
-        c.drawCentredString(width / 2, y, party if is_purchase else "MUK Traders")
+        c.drawCentredString(width / 2, y, party if is_purchase else "Mehta Traders")
         y -= 20
         c.setFont("Helvetica", 11)
         c.drawCentredString(width / 2, y, title)
@@ -224,7 +224,7 @@ def _draw_invoice(
 
 def _bank_statement(rng: random.Random, faker: Faker, c: canvas.Canvas) -> dict[str, str]:
     width, height = A4
-    bank = rng.choice(["MUK Co-operative Bank", "Bharat Sahakari Bank", "Deccan Urban Bank"])
+    bank = rng.choice(["Konkan Co-operative Bank", "Bharat Sahakari Bank", "Deccan Urban Bank"])
     last4 = f"{rng.randint(1000, 9999)}"
     opening = Decimal(rng.randint(20000, 900000))
     balance = opening
@@ -285,7 +285,7 @@ def _ra_bill(rng: random.Random, faker: Faker, c: canvas.Canvas) -> dict[str, st
     c.drawString(40, height - 60, contractor)
     c.setFont("Helvetica", 10)
     c.drawString(40, height - 80, f"RA Bill No: {number}    Date: {when:%d-%m-%Y}")
-    c.drawString(40, height - 96, "Project: MUK Build - Block C, Pune")
+    c.drawString(40, height - 96, "Project: Kaveri Build - Block C, Pune")
     c.drawString(40, height - 130, f"Value of work done: Rs {_money(work)}")
     c.drawString(40, height - 146, f"Less retention @ 5%: Rs {_money(retention)}")
     c.drawString(40, height - 162, f"Net payable: Rs {_money(work - retention)}")

@@ -10,7 +10,7 @@ this will not accept documents leaving the office by default, and many have no A
 ## Decision
 All model calls go through `ModelRouter` (`app/ai/router.py`). The default provider is Ollama on the same
 machine (`qwen3:8b` for text, `qwen3-vl:8b` for images; smaller models in CI). Claude (Sonnet 5.5 for hard
-documents, Haiku 5.5 for replies) is available only when the owner sets `MUK_CLOUD_ENABLED=true`, through
+documents, Haiku 5.5 for replies) is available only when the owner sets `DOCCHASE_CLOUD_ENABLED=true`, through
 the direct API, Amazon Bedrock or Google Vertex AI in the business's own account. Cloud calls are a
 second route for uncertain items only, text is masked first, and daily and monthly spend caps apply.
 

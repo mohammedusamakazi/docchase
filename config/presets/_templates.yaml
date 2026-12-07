@@ -1,21 +1,21 @@
 # Shared message templates, merged into each preset. WhatsApp template names must be approved in
 # WhatsApp Manager with the same body and the parameters in `params` order.
 documents_reminder:
-  whatsapp_name: muk_documents_reminder
+  whatsapp_name: documents_reminder
   params: [name, period, items, due_date, business]
   text:
     en: "Hello {name}, for {period} we still need: {items}. Please send them by {due_date} so we can file on time. Reply here with a photo or PDF. - {business}"
     hi: "नमस्ते {name}, {period} के लिए हमें अभी भी चाहिए: {items}. कृपया {due_date} तक भेज दें ताकि हम समय पर फाइल कर सकें. यहीं फोटो या PDF भेजें. - {business}"
     hinglish: "Namaste {name}, {period} ke liye abhi bhi chahiye: {items}. Please {due_date} tak bhej dijiye taaki time pe file ho sake. Yahin photo ya PDF bhejein. - {business}"
 payment_reminder:
-  whatsapp_name: muk_payment_reminder
+  whatsapp_name: payment_reminder
   params: [name, amount, invoices, link, business]
   text:
     en: "Hello {name}, Rs {amount} is due for invoice(s) {invoices}. You can pay here: {link}. If you have already paid, reply with the amount and date. - {business}"
     hi: "नमस्ते {name}, इनवॉइस {invoices} के लिए Rs {amount} बाकी है. यहाँ भुगतान करें: {link}. अगर भुगतान हो गया है तो राशि और तारीख बताएं. - {business}"
     hinglish: "Namaste {name}, invoice {invoices} ka Rs {amount} pending hai. Yahan pay kar sakte hain: {link}. Agar pay kar diya hai to amount aur date bata dijiye. - {business}"
 approval_request:
-  whatsapp_name: muk_approval_request
+  whatsapp_name: approval_request
   params: [summary, code]
   text:
     en: "Approval needed: {summary}. Reply YES {code} to approve or NO {code} to reject, or open the review app."

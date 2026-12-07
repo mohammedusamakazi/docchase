@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the MUK Back Office Agent on one Linux or macOS machine (single business, local models).
+# Installs the DocChase on one Linux or macOS machine (single business, local models).
 #   ./deploy/installer/install.sh              # office install
 #   ./deploy/installer/install.sh --demo       # simulator demo, no real accounts needed
 # Needs: Docker Engine 24+ with Compose v2. Checks the machine first and stops with a clear message.
@@ -49,17 +49,17 @@ else
     cp .env.example .env
     rand() { LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c "$1"; }
     sed -i.bak -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(rand 32)|" \
-               -e "s|^MUK_SESSION_SECRET=.*|MUK_SESSION_SECRET=$(rand 48)|" \
-               -e "s|^MUK_OWNER_PASSWORD=.*|MUK_OWNER_PASSWORD=$(rand 16)|" .env && rm .env.bak
+               -e "s|^DOCCHASE_SESSION_SECRET=.*|DOCCHASE_SESSION_SECRET=$(rand 48)|" \
+               -e "s|^DOCCHASE_OWNER_PASSWORD=.*|DOCCHASE_OWNER_PASSWORD=$(rand 16)|" .env && rm .env.bak
     chmod 600 .env
     echo "    Fill in the WhatsApp and Tally settings in .env, then run this script again."
-    echo "    The first owner password is in .env (MUK_OWNER_PASSWORD); change it after signing in."
+    echo "    The first owner password is in .env (DOCCHASE_OWNER_PASSWORD); change it after signing in."
     exit 0
   fi
   profiles=()
 fi
-sed -i.bak -e '/^MUK_TEXT_MODEL=/d' -e '/^MUK_VISION_MODEL=/d' .env && rm .env.bak
-{ echo "MUK_TEXT_MODEL=${TEXT_MODEL}"; echo "MUK_VISION_MODEL=${VISION_MODEL}"; } >> .env
+sed -i.bak -e '/^DOCCHASE_TEXT_MODEL=/d' -e '/^DOCCHASE_VISION_MODEL=/d' .env && rm .env.bak
+{ echo "DOCCHASE_TEXT_MODEL=${TEXT_MODEL}"; echo "DOCCHASE_VISION_MODEL=${VISION_MODEL}"; } >> .env
 
 compose=(docker compose --env-file versions.env --env-file .env -f deploy/compose/compose.yaml "${profiles[@]}")
 say "Building and starting"

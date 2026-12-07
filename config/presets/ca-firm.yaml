@@ -1,7 +1,7 @@
 # A chartered accountancy / bookkeeping firm collecting monthly documents from its clients
 # and following up on its own fees.
 name: ca-firm
-business_name: MUK & Associates
+business_name: Sharma & Associates
 languages: [en, hi, hinglish]
 tone: polite
 checklists:
@@ -13,7 +13,7 @@ checklists:
       - {code: sales_register, label: "sales invoices", doc_types: [sales_invoice]}
       - {code: expense_receipts, label: "expense receipts", doc_types: [expense_receipt], required: false}
 chase_payments: true
-payment_link_template: "upi://pay?pa=mukassociates@upi&am={amount}&tn={reference}"
+payment_link_template: "upi://pay?pa=sharmaassociates@upi&am={amount}&tn={reference}"
 cadence:
   first_reminder_days_before_due: 5
   repeat_every_days: 3

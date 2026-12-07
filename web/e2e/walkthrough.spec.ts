@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-const SIM = process.env.MUK_SIM_URL ?? "http://localhost:8090";
+const SIM = process.env.DOCCHASE_SIM_URL ?? "http://localhost:8090";
 
 test("owner reviews the agent's work after a simulated month", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Username").fill("owner");
-  await page.getByLabel("Password").fill(process.env.MUK_OWNER_PASSWORD ?? "demo-owner-password");
+  await page.getByLabel("Password").fill(process.env.DOCCHASE_OWNER_PASSWORD ?? "demo-owner-password");
   await page.getByRole("button", { name: "Sign in" }).click();
 
   await expect(page.getByRole("heading", { name: /Waiting for approval/ })).toBeVisible();

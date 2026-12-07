@@ -7,7 +7,7 @@ Target: one working day of setup, then one to two weeks in shadow mode.
 | 1. Machine check | Memory, disk, Docker, disk encryption | `./deploy/installer/install.sh` (Windows: `install.ps1`) |
 | 2. Configure | Fill `.env`: WhatsApp Cloud API number, Tally company, owner phone, preset | `.env` (created with random secrets) |
 | 3. Install | Images built, local models downloaded once, database migrated | run the installer again |
-| 4. Connect Tally | Enable Tally's XML interface (F1 > Settings > Connectivity, port 9000) | `MUK_TALLY_URL` |
+| 4. Connect Tally | Enable Tally's XML interface (F1 > Settings > Connectivity, port 9000) | `DOCCHASE_TALLY_URL` |
 | 5. WhatsApp | Register the three templates in WhatsApp Manager exactly as in `config/presets/_templates.yaml`; point the webhook to the tunnel URL | Meta app dashboard |
 | 6. Import counterparties | From a CSV export: name, ledger name, kind, phone, e-mail, language, opted_in | `python -m app.seed csv counterparties.csv` |
 | 7. Measure the manual work | Time how long each task takes by hand; put the minutes in the preset's `minutes_saved` | preset YAML |

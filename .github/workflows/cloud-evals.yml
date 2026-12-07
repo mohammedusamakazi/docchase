@@ -15,8 +15,8 @@ jobs:
     environment: cloud-evals
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-      MUK_OLLAMA_URL: http://localhost:11434
-      MUK_SESSION_SECRET: ci-session-secret-0123456789
+      DOCCHASE_OLLAMA_URL: http://localhost:11434
+      DOCCHASE_SESSION_SECRET: ci-session-secret-0123456789
     steps:
       - uses: actions/checkout@v6
       - name: Stop if no key is configured

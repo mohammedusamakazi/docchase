@@ -1,6 +1,0 @@
-apiVersion: v2
-name: muk-backoffice
-description: MUK Back Office Agent for a single business on its own Kubernetes cluster
-type: application
-version: 0.1.0
-appVersion: "0.1.0"

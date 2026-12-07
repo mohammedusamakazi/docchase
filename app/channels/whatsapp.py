@@ -1,7 +1,7 @@
 """WhatsApp Business Cloud API: send messages, verify and parse webhooks, download media.
 
 The simulator in /simulator implements the same endpoints, so CI and demos run this exact code with
-only `MUK_WHATSAPP_BASE_URL` changed.
+only `DOCCHASE_WHATSAPP_BASE_URL` changed.
 """
 
 from __future__ import annotations

@@ -2,17 +2,17 @@
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: {{ include "muk.name" . }}-ollama
-  labels: {{- include "muk.labels" . | nindent 4 }}
+  name: {{ include "docchase.name" . }}-ollama
+  labels: {{- include "docchase.labels" . | nindent 4 }}
     app.kubernetes.io/component: ollama
 spec:
-  serviceName: {{ include "muk.name" . }}-ollama
+  serviceName: {{ include "docchase.name" . }}-ollama
   replicas: 1
   selector:
     matchLabels: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: ollama}
   template:
     metadata:
-      labels: {{- include "muk.labels" . | nindent 8 }}
+      labels: {{- include "docchase.labels" . | nindent 8 }}
         app.kubernetes.io/component: ollama
     spec:
       initContainers:
@@ -41,8 +41,8 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "muk.name" . }}-ollama
-  labels: {{- include "muk.labels" . | nindent 4 }}
+  name: {{ include "docchase.name" . }}-ollama
+  labels: {{- include "docchase.labels" . | nindent 4 }}
 spec:
   selector: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: ollama}
   ports: [{name: http, port: 11434, targetPort: http}]

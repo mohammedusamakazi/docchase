@@ -1,9 +1,9 @@
-# MUK Back Office Agent · Read, check, chase, update, with guardrails first
+# DocChase · Read, check, chase, update, with guardrails first
 
-[![ci](https://github.com/mohammedusamakazi/muk-backoffice-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/mohammedusamakazi/muk-backoffice-agents/actions/workflows/ci.yml)
-[![evals](https://github.com/mohammedusamakazi/muk-backoffice-agents/actions/workflows/evals.yml/badge.svg)](https://github.com/mohammedusamakazi/muk-backoffice-agents/actions/workflows/evals.yml)
-[![e2e](https://github.com/mohammedusamakazi/muk-backoffice-agents/actions/workflows/e2e.yml/badge.svg)](https://github.com/mohammedusamakazi/muk-backoffice-agents/actions/workflows/e2e.yml)
-[![helm](https://github.com/mohammedusamakazi/muk-backoffice-agents/actions/workflows/helm.yml/badge.svg)](https://github.com/mohammedusamakazi/muk-backoffice-agents/actions/workflows/helm.yml)
+[![ci](https://github.com/mohammedusamakazi/docchase/actions/workflows/ci.yml/badge.svg)](https://github.com/mohammedusamakazi/docchase/actions/workflows/ci.yml)
+[![evals](https://github.com/mohammedusamakazi/docchase/actions/workflows/evals.yml/badge.svg)](https://github.com/mohammedusamakazi/docchase/actions/workflows/evals.yml)
+[![e2e](https://github.com/mohammedusamakazi/docchase/actions/workflows/e2e.yml/badge.svg)](https://github.com/mohammedusamakazi/docchase/actions/workflows/e2e.yml)
+[![helm](https://github.com/mohammedusamakazi/docchase/actions/workflows/helm.yml/badge.svg)](https://github.com/mohammedusamakazi/docchase/actions/workflows/helm.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-121A2B.svg)](LICENSE)
 
 A private, self-hosted agent for small businesses that **chases people for what is missing**: clients
@@ -61,9 +61,9 @@ flowchart LR
 
 | Business (preset) | Who does it today | What the agent chases |
 |---|---|---|
-| Accountancy firm, `ca-firm` (MUK & Associates) | Article assistants, junior accountants | Monthly client checklist: bank statement, purchase bills, sales invoices, receipts; fee payments |
-| Distributor, `distributor` (MUK Traders) | Owner, accountant | Supplier tax invoices and challans; overdue customer payments with a UPI link |
-| Contractor, `builder` (MUK Build) | Site supervisor, office manager | Subcontractor RA bills and site receipts (WhatsApp photos); stage payments |
+| Accountancy firm, `ca-firm` (Sharma & Associates) | Article assistants, junior accountants | Monthly client checklist: bank statement, purchase bills, sales invoices, receipts; fee payments |
+| Distributor, `distributor` (Mehta Traders) | Owner, accountant | Supplier tax invoices and challans; overdue customer payments with a UPI link |
+| Contractor, `builder` (Kaveri Build) | Site supervisor, office manager | Subcontractor RA bills and site receipts (WhatsApp photos); stage payments |
 
 The same core serves all three; a preset is configuration only (checklists, cadence, templates, ledger
 names, minutes per task). The firms with the most of this work are also the least willing to send
@@ -159,7 +159,7 @@ Every version is pinned in [`versions.env`](versions.env), the `requirements*.tx
 | Simulated month (e2e) | quiet hours, limits, escalation, no money action without the owner, audit chain | all assertions |
 
 Office-model and cloud gates are stricter; see [evals](docs/evals.md). The latest numbers are in the
-summary of the most recent [evals run](https://github.com/mohammedusamakazi/muk-backoffice-agents/actions/workflows/evals.yml).
+summary of the most recent [evals run](https://github.com/mohammedusamakazi/docchase/actions/workflows/evals.yml).
 
 ## Quick start
 
@@ -168,8 +168,8 @@ free disk for the demo (16 GB and 40 GB for office models). Nothing else: Python
 run in containers.
 
 ```bash
-git clone https://github.com/mohammedusamakazi/muk-backoffice-agents.git
-cd muk-backoffice-agents
+git clone https://github.com/mohammedusamakazi/docchase.git
+cd docchase
 make demo          # simulated WhatsApp and Tally, small models, demo data
 ```
 
@@ -190,7 +190,7 @@ For a real office install, see [onboarding](docs/onboarding.md).
 |---|---|---|---|
 | Office machine (default) | One PC or mini-server | Local | `make install` |
 | Own cloud | One encrypted VM in the business's AWS account, no inbound ports | Local, or Claude through its Bedrock | [`deploy/terraform/aws-vm`](deploy/terraform/aws-vm) |
-| Hosted, single-tenant | Kubernetes, one Helm release and database per business | Local or opt-in cloud | [`deploy/helm/muk-backoffice`](deploy/helm/muk-backoffice) |
+| Hosted, single-tenant | Kubernetes, one Helm release and database per business | Local or opt-in cloud | [`deploy/helm/docchase`](deploy/helm/docchase) |
 
 ## What to look at
 

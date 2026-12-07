@@ -165,13 +165,13 @@ def _case(kind: str) -> Case:
     if kind == "payment":
         case.items = [
             CaseItem(
-                code="inv:MUK/FEE/1041",
-                label="Invoice MUK/FEE/1041",
+                code="inv:SA/FEE/1041",
+                label="Invoice SA/FEE/1041",
                 kind="amount",
                 status="missing",
                 amount_due=Decimal("23600"),
                 amount_received=Decimal("0"),
-                reference="MUK/FEE/1041",
+                reference="SA/FEE/1041",
             )
         ]
     else:
@@ -185,7 +185,7 @@ def _case(kind: str) -> Case:
 def _context(case: Case) -> str:
     items = "\n".join(f"- {i.code}: {i.label} [{i.status}]" for i in case.items)
     return (
-        f"Today: {TODAY.isoformat()} ({TODAY:%A})\nBusiness: MUK & Associates\n"
+        f"Today: {TODAY.isoformat()} ({TODAY:%A})\nBusiness: Sharma & Associates\n"
         f"Counterparty: Test Client (client)\nCase: {case.kind} for 2026-11, due 2026-12-07\n"
         f"Open items:\n{items}\nOur last message: reminder sent"
     )
@@ -197,7 +197,7 @@ def _agent(router: ModelRouter, case: Case) -> ReplyAgent:
         {
             "get_history": lambda: "[out] reminder sent on 2026-11-30",
             "get_checklist": lambda: "\n".join(f"- {i.code} [{i.status}]" for i in case.items),
-            "get_outstanding": lambda: "MUK/FEE/1041: due 23600, paid 0",
+            "get_outstanding": lambda: "SA/FEE/1041: due 23600, paid 0",
         },
     )
 

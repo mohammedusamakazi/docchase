@@ -2,8 +2,8 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: {{ include "muk.name" . }}
-  labels: {{- include "muk.labels" . | nindent 4 }}
+  name: {{ include "docchase.name" . }}
+  labels: {{- include "docchase.labels" . | nindent 4 }}
 spec:
   {{- with .Values.ingress.className }}
   ingressClassName: {{ . }}
@@ -17,5 +17,5 @@ spec:
         paths:
           - path: /
             pathType: Prefix
-            backend: {service: {name: {{ include "muk.name" . }}-app, port: {name: http}}}
+            backend: {service: {name: {{ include "docchase.name" . }}-app, port: {name: http}}}
 {{- end }}

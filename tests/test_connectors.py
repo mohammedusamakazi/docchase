@@ -44,7 +44,9 @@ def test_round_off_line_when_total_is_rounded():
 
 def test_tally_import_is_idempotent_by_remote_id():
     book = TallyBook()
-    xml = voucher_xml(draft_purchase_voucher(BILL, "Shree Steels", LedgerSpec()), "MUK", "k-1")
+    xml = voucher_xml(
+        draft_purchase_voucher(BILL, "Shree Steels", LedgerSpec()), "Sharma & Associates", "k-1"
+    )
     assert "<CREATED>1</CREATED>" in book.handle(xml)
     second = book.handle(xml)
     assert "already exists" in second
@@ -57,7 +59,7 @@ def test_bills_receivable_round_trip():
         [
             {
                 "party": "Shree Steels",
-                "reference": "MUK/FEE/1041",
+                "reference": "SA/FEE/1041",
                 "bill_date": "2026-10-05",
                 "due_date": "2026-10-20",
                 "amount": 23600,

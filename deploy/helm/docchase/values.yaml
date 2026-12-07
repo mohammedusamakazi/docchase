@@ -1,6 +1,6 @@
 # One release = one business. Nothing is shared between releases.
 image:
-  repository: ghcr.io/mohammedusamakazi/muk-backoffice
+  repository: ghcr.io/mohammedusamakazi/docchase
   tag: dev
   pullPolicy: IfNotPresent
 
@@ -8,8 +8,8 @@ preset: ca-firm
 demoMode: false
 
 # Secrets are never put in values. Create this Secret first (see docs/production.md):
-#   kubectl create secret generic muk-backoffice --from-env-file=.env
-existingSecret: muk-backoffice
+#   kubectl create secret generic docchase --from-env-file=.env
+existingSecret: docchase
 
 app:
   replicas: 1
@@ -24,7 +24,7 @@ worker:
     limits: {memory: 2Gi}
 
 postgres:
-  # Set enabled: false and put MUK_DATABASE_URL in the Secret to use a managed database.
+  # Set enabled: false and put DOCCHASE_DATABASE_URL in the Secret to use a managed database.
   enabled: true
   image: postgres:17.12-trixie
   storage: 10Gi

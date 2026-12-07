@@ -6,7 +6,7 @@ its duties under India's DPDP Act 2023 and WhatsApp Business policy.
 | Topic | How it works |
 |---|---|
 | Where data lives | The business's own machine (default) or its own cloud account. One install per business. |
-| Model calls | Local (Ollama) by default. Nothing is sent to an AI service unless the owner sets `MUK_CLOUD_ENABLED=true`. |
+| Model calls | Local (Ollama) by default. Nothing is sent to an AI service unless the owner sets `DOCCHASE_CLOUD_ENABLED=true`. |
 | When the cloud route is on | Only for items the local model left uncertain. Prompt text is masked first (PAN, Aadhaar, phone, bank account, IFSC, e-mail; personal names when Presidio is installed, as in the image). **Images are sent as they are**, which is why the route is opt-in. Daily and monthly spend caps apply. Calls go through the business's own Anthropic, AWS Bedrock or Google Vertex account. |
 | Logs and audit | Personal data is masked before it is written. GSTINs, invoice numbers and amounts are kept: they are needed to match records. |
 | Access | Sign-in with owner and staff roles; sessions expire after 12 hours; every action is attributed in the audit log. |

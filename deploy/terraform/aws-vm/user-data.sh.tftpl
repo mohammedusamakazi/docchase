@@ -9,8 +9,8 @@ curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/doc
 echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu noble stable" > /etc/apt/sources.list.d/docker.list
 apt-get update
 apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
-git clone --depth 1 --branch "${repo_ref}" "${repo_url}" /opt/muk-backoffice
-cd /opt/muk-backoffice
+git clone --depth 1 --branch "${repo_ref}" "${repo_url}" /opt/docchase
+cd /opt/docchase
 aws ssm get-parameter --region "${region}" --name "${env_ssm_parameter}" --with-decryption \
   --query Parameter.Value --output text > .env
 chmod 600 .env

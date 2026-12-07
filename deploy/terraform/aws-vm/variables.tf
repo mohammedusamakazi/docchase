@@ -1,7 +1,7 @@
 variable "name" {
   description = "Name prefix for every resource (one install per business)."
   type        = string
-  default     = "muk-backoffice"
+  default     = "docchase"
 }
 
 variable "region" {
@@ -25,7 +25,7 @@ variable "disk_gb" {
 variable "repo_url" {
   description = "Git URL of this repository."
   type        = string
-  default     = "https://github.com/mohammedusamakazi/muk-backoffice-agents.git"
+  default     = "https://github.com/mohammedusamakazi/docchase.git"
 }
 
 variable "repo_ref" {
@@ -37,7 +37,7 @@ variable "repo_ref" {
 variable "env_ssm_parameter" {
   description = "Name of a SecureString SSM parameter holding the .env file. Create it before apply."
   type        = string
-  default     = "/muk-backoffice/env"
+  default     = "/docchase/env"
 }
 
 variable "enable_bedrock" {

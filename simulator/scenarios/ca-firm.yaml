@@ -1,5 +1,5 @@
 # Demo and end-to-end scenario for the CA-firm preset. All people, firms and numbers are fictional.
-business: MUK & Associates
+business: Sharma & Associates
 period: "2026-11"
 counterparties:
   - {name: Shree Steels, ledger_name: Shree Steels, kind: client, phone: "+919800000001", language: en,
@@ -9,8 +9,8 @@ counterparties:
   - {name: Nair Opticals, ledger_name: Nair Opticals, kind: client, phone: "+919800000004", language: en}
 # The firm's own unpaid fee invoices, served by the Tally simulator.
 outstanding:
-  - {party: Shree Steels, reference: "MUK/FEE/1041", bill_date: "2026-10-05", due_date: "2026-10-20", amount: 23600}
-  - {party: Ganesh Hardware, reference: "MUK/FEE/1046", bill_date: "2026-10-05", due_date: "2026-10-20", amount: 11800}
+  - {party: Shree Steels, reference: "SA/FEE/1041", bill_date: "2026-10-05", due_date: "2026-10-20", amount: 23600}
+  - {party: Ganesh Hardware, reference: "SA/FEE/1046", bill_date: "2026-10-05", due_date: "2026-10-20", amount: 11800}
 # What each person does after the agent's Nth message to them (1-based). Used by simulator/month.py.
 script:
   "+919800000001":

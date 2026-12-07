@@ -28,7 +28,7 @@ jobs:
       - name: Start the demo stack
         run: |
           cp deploy/compose/demo.env .env
-          { echo "MUK_TEXT_MODEL=$CI_TEXT_MODEL"; echo "MUK_VISION_MODEL=$CI_VISION_MODEL"; } >> .env
+          { echo "DOCCHASE_TEXT_MODEL=$CI_TEXT_MODEL"; echo "DOCCHASE_VISION_MODEL=$CI_VISION_MODEL"; } >> .env
           cat > deploy/compose/compose.ci.yaml <<'YAML'
           services:
             ollama:

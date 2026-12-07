@@ -30,9 +30,9 @@ def test_email_with_attachment():
 
 
 def test_regex_masker_hides_indian_identifiers():
-    text = "PAN ABCDE1234F, phone +91 98765 43210, account 001122334455, IFSC MUKB0001234"
+    text = "PAN ABCDE1234F, phone +91 98765 43210, account 001122334455, IFSC KKCB0001234"
     masked = RegexMasker().mask(text)
-    for secret in ("ABCDE1234F", "98765", "001122334455", "MUKB0001234"):
+    for secret in ("ABCDE1234F", "98765", "001122334455", "KKCB0001234"):
         assert secret not in masked
 
 

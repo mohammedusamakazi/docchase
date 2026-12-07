@@ -1,6 +1,6 @@
 // Caches the app shell so the review screens open instantly on a phone. API calls always go to
 // the network: approvals must never act on stale data.
-const SHELL = "muk-shell-v1";
+const SHELL = "docchase-shell-v1";
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(["/", "/manifest.webmanifest", "/icon.svg"])));
   self.skipWaiting();

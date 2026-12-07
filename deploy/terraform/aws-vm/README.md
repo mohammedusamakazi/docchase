@@ -5,7 +5,7 @@ office machine. No inbound ports, SSM for admin access, daily EBS snapshots kept
 optional Bedrock permission for the opt-in Claude route.
 
 ```bash
-aws ssm put-parameter --name /muk-backoffice/env --type SecureString --value file://.env
+aws ssm put-parameter --name /docchase/env --type SecureString --value file://.env
 terraform init && terraform apply -var repo_ref=v0.1.0
 ```
 

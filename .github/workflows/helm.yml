@@ -27,8 +27,8 @@ jobs:
           version: ${{ env.KUBECTL_VERSION }}
       - name: Lint and render
         run: |
-          helm lint deploy/helm/muk-backoffice
-          helm template t deploy/helm/muk-backoffice -f deploy/helm/muk-backoffice/values-ci.yaml > /dev/null
+          helm lint deploy/helm/docchase
+          helm template t deploy/helm/docchase -f deploy/helm/docchase/values-ci.yaml > /dev/null
       - name: Create kind cluster
         run: |
           curl -fsSLo kind "https://kind.sigs.k8s.io/dl/${KIND_VERSION}/kind-linux-amd64"
@@ -48,19 +48,19 @@ jobs:
       - name: Install the chart
         run: |
           kind load docker-image "$IMAGE_PREFIX:ci"
-          kubectl create secret generic muk-backoffice \
+          kubectl create secret generic docchase \
             --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 16)" \
-            --from-literal=MUK_SESSION_SECRET="$(openssl rand -hex 32)" \
-            --from-literal=MUK_OWNER_PASSWORD=ci-owner-password
-          helm install muk deploy/helm/muk-backoffice -f deploy/helm/muk-backoffice/values-ci.yaml \
+            --from-literal=DOCCHASE_SESSION_SECRET="$(openssl rand -hex 32)" \
+            --from-literal=DOCCHASE_OWNER_PASSWORD=ci-owner-password
+          helm install docchase deploy/helm/docchase -f deploy/helm/docchase/values-ci.yaml \
             --set image.repository="$IMAGE_PREFIX" --set image.tag=ci --wait --timeout 10m
       - name: Smoke test
         run: |
-          kubectl port-forward svc/muk-app 8000:80 &
+          kubectl port-forward svc/docchase-app 8000:80 &
           for i in $(seq 30); do curl -fsS localhost:8000/health && break; sleep 2; done
           curl -fsS -c jar -H 'Content-Type: application/json' \
             -d '{"username":"owner","password":"ci-owner-password"}' localhost:8000/api/auth/login
           curl -fsS -b jar localhost:8000/api/audit/verify | grep '"ok":true'
       - name: Diagnostics on failure
         if: failure()
-        run: kubectl get all -A && kubectl describe pods && kubectl logs -l app.kubernetes.io/instance=muk --all-containers --tail=200
+        run: kubectl get all -A && kubectl describe pods && kubectl logs -l app.kubernetes.io/instance=docchase --all-containers --tail=200

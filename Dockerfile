@@ -16,7 +16,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_
 RUN apt-get update \
  && apt-get install -y --no-install-recommends tesseract-ocr libgl1 \
  && rm -rf /var/lib/apt/lists/* \
- && useradd --create-home --uid 10001 muk
+ && useradd --create-home --uid 10001 docchase
 WORKDIR /srv
 COPY requirements.txt requirements-cloud.txt requirements-voice.txt ./
 ARG WITH_CLOUD=false
@@ -33,8 +33,8 @@ COPY config/ config/
 COPY simulator/scenarios/ simulator/scenarios/
 COPY app/ app/
 COPY --from=web /web/dist web/dist
-RUN mkdir -p /srv/data && chown muk /srv/data
-USER muk
+RUN mkdir -p /srv/data && chown docchase /srv/data
+USER docchase
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=3s --retries=5 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"
@@ -46,6 +46,6 @@ COPY config/ config/
 COPY app/ app/
 COPY evals/ evals/
 COPY simulator/ simulator/
-USER muk
+USER docchase
 EXPOSE 8090
 CMD ["uvicorn", "simulator.server:app", "--host", "0.0.0.0", "--port", "8090"]

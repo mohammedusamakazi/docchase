@@ -5,8 +5,8 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: {{ include "muk.name" $ }}-{{ $component }}
-  labels: {{- include "muk.labels" $ | nindent 4 }}
+  name: {{ include "docchase.name" $ }}-{{ $component }}
+  labels: {{- include "docchase.labels" $ | nindent 4 }}
 spec:
   podSelector:
     matchLabels: {app.kubernetes.io/instance: {{ $.Release.Name }}, app.kubernetes.io/component: {{ $component }}}

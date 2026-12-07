@@ -1,4 +1,4 @@
-"""Needs PostgreSQL (MUK_DATABASE_URL); runs in CI with a postgres service container."""
+"""Needs PostgreSQL (DOCCHASE_DATABASE_URL); runs in CI with a postgres service container."""
 
 import pytest
 from sqlalchemy import text

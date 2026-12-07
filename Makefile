@@ -32,9 +32,9 @@ typecheck:       ## mypy
 	mypy app
 test:            ## Unit tests (no database, no models)
 	pytest -m "not db" --cov=app --cov-report=term-missing
-test-db:         ## Database tests (needs MUK_DATABASE_URL and `alembic upgrade head`)
+test-db:         ## Database tests (needs DOCCHASE_DATABASE_URL and `alembic upgrade head`)
 	pytest -m db
-evals:           ## Evals with the CI models (needs Ollama on MUK_OLLAMA_URL)
+evals:           ## Evals with the CI models (needs Ollama on DOCCHASE_OLLAMA_URL)
 	python -m evals.run --profile ci
 evals-office:    ## Evals with the office models
 	python -m evals.run --profile office
@@ -45,7 +45,7 @@ e2e:             ## Browser tests against the running demo
 	cd web && npx playwright test
 
 helm-lint:       ## Lint and render the Helm chart
-	helm lint deploy/helm/muk-backoffice && helm template t deploy/helm/muk-backoffice >/dev/null
+	helm lint deploy/helm/docchase && helm template t deploy/helm/docchase >/dev/null
 tf-validate:     ## Validate the Terraform module
 	cd deploy/terraform/aws-vm && terraform init -backend=false && terraform validate
 

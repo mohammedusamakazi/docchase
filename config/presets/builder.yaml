@@ -1,6 +1,6 @@
 # A building contractor collecting subcontractor RA bills and site receipts, and stage payments.
 name: builder
-business_name: MUK Build
+business_name: Kaveri Build
 languages: [en, hi, hinglish]
 tone: firm
 checklists:
@@ -10,7 +10,7 @@ checklists:
       - {code: ra_bill, label: "running-account bill", doc_types: [ra_bill]}
       - {code: material_receipts, label: "material receipts", doc_types: [expense_receipt, delivery_challan], required: false}
 chase_payments: true
-payment_link_template: "upi://pay?pa=mukbuild@upi&am={amount}&tn={reference}"
+payment_link_template: "upi://pay?pa=kaveribuild@upi&am={amount}&tn={reference}"
 cadence:
   first_reminder_days_before_due: 2
   repeat_every_days: 2

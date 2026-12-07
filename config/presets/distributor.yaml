@@ -1,6 +1,6 @@
 # A wholesale distributor chasing overdue customer payments and supplier bills.
 name: distributor
-business_name: MUK Traders
+business_name: Mehta Traders
 languages: [en, hi, hinglish]
 tone: polite
 checklists:
@@ -10,7 +10,7 @@ checklists:
       - {code: supplier_bills, label: "tax invoices for last month's deliveries", doc_types: [purchase_bill]}
       - {code: delivery_challans, label: "signed delivery challans", doc_types: [delivery_challan], required: false}
 chase_payments: true
-payment_link_template: "upi://pay?pa=muktraders@upi&am={amount}&tn={reference}"
+payment_link_template: "upi://pay?pa=mehtatraders@upi&am={amount}&tn={reference}"
 cadence:
   first_reminder_days_before_due: 3
   repeat_every_days: 4

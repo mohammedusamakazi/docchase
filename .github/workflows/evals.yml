@@ -22,8 +22,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      MUK_OLLAMA_URL: http://localhost:11434
-      MUK_SESSION_SECRET: ci-session-secret-0123456789
+      DOCCHASE_OLLAMA_URL: http://localhost:11434
+      DOCCHASE_SESSION_SECRET: ci-session-secret-0123456789
     steps:
       - uses: actions/checkout@v6
       - name: Read versions

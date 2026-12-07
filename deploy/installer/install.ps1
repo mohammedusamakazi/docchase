@@ -1,4 +1,4 @@
-# Installs the MUK Back Office Agent on a Windows 10/11 machine with Docker Desktop (WSL 2).
+# Installs the DocChase on a Windows 10/11 machine with Docker Desktop (WSL 2).
 #   powershell -ExecutionPolicy Bypass -File deploy\installer\install.ps1 [-Demo]
 param([switch]$Demo)
 $ErrorActionPreference = "Stop"
@@ -36,14 +36,14 @@ if ($Demo) {
   Copy-Item .env.example .env
   function Rand($n) { -join ((48..57) + (65..90) + (97..122) | Get-Random -Count $n | ForEach-Object { [char]$_ }) }
   (Get-Content .env) -replace '^POSTGRES_PASSWORD=.*', "POSTGRES_PASSWORD=$(Rand 32)" `
-                     -replace '^MUK_SESSION_SECRET=.*', "MUK_SESSION_SECRET=$(Rand 48)" `
-                     -replace '^MUK_OWNER_PASSWORD=.*', "MUK_OWNER_PASSWORD=$(Rand 16)" | Set-Content .env
+                     -replace '^DOCCHASE_SESSION_SECRET=.*', "DOCCHASE_SESSION_SECRET=$(Rand 48)" `
+                     -replace '^DOCCHASE_OWNER_PASSWORD=.*', "DOCCHASE_OWNER_PASSWORD=$(Rand 16)" | Set-Content .env
   Write-Host "Fill in the WhatsApp and Tally settings in .env, then run this script again."
   exit 0
 }
-(Get-Content .env) | Where-Object { $_ -notmatch '^MUK_(TEXT|VISION)_MODEL=' } | Set-Content .env
-Add-Content .env "MUK_TEXT_MODEL=$text"
-Add-Content .env "MUK_VISION_MODEL=$vision"
+(Get-Content .env) | Where-Object { $_ -notmatch '^DOCCHASE_(TEXT|VISION)_MODEL=' } | Set-Content .env
+Add-Content .env "DOCCHASE_TEXT_MODEL=$text"
+Add-Content .env "DOCCHASE_VISION_MODEL=$vision"
 
 $compose = @("compose", "--env-file", "versions.env", "--env-file", ".env", "-f", "deploy/compose/compose.yaml") + $profileArgs
 Write-Host "==> Building and starting"

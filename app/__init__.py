@@ -1,1 +1,1 @@
-"""MUK Back Office Agent: read, check, chase and update, with guardrails first."""
+"""DocChase: read, check, chase and update, with guardrails first."""

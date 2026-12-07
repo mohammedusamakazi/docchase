@@ -32,7 +32,7 @@ PUBLIC_URL = os.environ.get("SIM_PUBLIC_URL", "http://simulator:8090")
 SCENARIO = os.environ.get("SIM_SCENARIO", "simulator/scenarios/ca-firm.yaml")
 TEMPLATES = os.environ.get("SIM_TEMPLATES", "config/presets/_templates.yaml")
 
-app = FastAPI(title="MUK simulator (WhatsApp Cloud API + TallyPrime)")
+app = FastAPI(title="DocChase simulator (WhatsApp Cloud API + TallyPrime)")
 _ids = itertools.count(1)
 
 

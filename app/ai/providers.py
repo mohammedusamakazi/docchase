@@ -116,7 +116,7 @@ class OllamaProvider:
 # ---------------------------------------------------------------- cloud (Claude), opt-in
 
 # USD per million tokens (input, output) on the Claude API. Bedrock and Vertex bill separately;
-# override with MUK_CLOUD_PRICES if you run there.
+# override with DOCCHASE_CLOUD_PRICES if you run there.
 CLAUDE_PRICES: dict[str, tuple[float, float]] = {
     "claude-sonnet-5-5": (2.00, 10.00),
     "claude-haiku-5-5": (0.10, 0.50),

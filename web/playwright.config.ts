@@ -6,7 +6,7 @@ export default defineConfig({
   testDir: "e2e",
   timeout: 120_000,
   use: {
-    baseURL: process.env.MUK_APP_URL ?? "http://localhost:8000",
+    baseURL: process.env.DOCCHASE_APP_URL ?? "http://localhost:8000",
     video: "on",
     viewport: { width: 1280, height: 800 },
   },

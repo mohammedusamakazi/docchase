@@ -33,7 +33,7 @@ owner_only = require("owner")
 
 
 def bootstrap_owner() -> None:
-    """Create the owner account on first start from MUK_OWNER_PASSWORD."""
+    """Create the owner account on first start from DOCCHASE_OWNER_PASSWORD."""
     password = settings.owner_password.get_secret_value()
     if not password:
         return
@@ -63,7 +63,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="MUK Back Office Agent", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="DocChase", version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     SessionMiddleware,
     secret_key=settings.session_secret.get_secret_value(),

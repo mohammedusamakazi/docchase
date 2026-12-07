@@ -21,13 +21,13 @@ jobs:
     services:
       postgres:
         image: postgres:17.12-trixie
-        env: {POSTGRES_USER: muk, POSTGRES_PASSWORD: muk, POSTGRES_DB: muk}
+        env: {POSTGRES_USER: docchase, POSTGRES_PASSWORD: docchase, POSTGRES_DB: docchase}
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U muk" --health-interval 5s --health-retries 20
+          --health-cmd "pg_isready -U docchase" --health-interval 5s --health-retries 20
     env:
-      MUK_DATABASE_URL: postgresql+psycopg://muk:muk@localhost:5432/muk
-      MUK_SESSION_SECRET: ci-session-secret-0123456789
+      DOCCHASE_DATABASE_URL: postgresql+psycopg://docchase:docchase@localhost:5432/docchase
+      DOCCHASE_SESSION_SECRET: ci-session-secret-0123456789
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -83,7 +83,7 @@ jobs:
           context: .
           target: app
           load: true
-          tags: muk-backoffice:ci
+          tags: docchase:ci
           build-args: |
             PYTHON_IMAGE=${{ env.PYTHON_IMAGE }}
             NODE_IMAGE=${{ env.NODE_IMAGE }}
@@ -92,10 +92,10 @@ jobs:
       - name: Container starts and reports healthy
         run: |
           docker network create t
-          docker run -d --name pg --network t -e POSTGRES_USER=muk -e POSTGRES_PASSWORD=muk -e POSTGRES_DB=muk "$POSTGRES_IMAGE"
-          for i in $(seq 30); do docker exec pg pg_isready -U muk && break; sleep 2; done
+          docker run -d --name pg --network t -e POSTGRES_USER=docchase -e POSTGRES_PASSWORD=docchase -e POSTGRES_DB=docchase "$POSTGRES_IMAGE"
+          for i in $(seq 30); do docker exec pg pg_isready -U docchase && break; sleep 2; done
           docker run -d --name app --network t -p 8000:8000 \
-            -e MUK_DATABASE_URL=postgresql+psycopg://muk:muk@pg:5432/muk \
-            -e MUK_SESSION_SECRET=ci-secret-0123456789 muk-backoffice:ci
+            -e DOCCHASE_DATABASE_URL=postgresql+psycopg://docchase:docchase@pg:5432/docchase \
+            -e DOCCHASE_SESSION_SECRET=ci-secret-0123456789 docchase:ci
           for i in $(seq 30); do curl -fsS localhost:8000/health && exit 0; sleep 2; done
           docker logs app; exit 1

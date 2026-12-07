@@ -19,9 +19,9 @@ ModelProviderName = Literal["ollama", "anthropic", "bedrock", "vertex"]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="MUK_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="DOCCHASE_", env_file=".env", extra="ignore")
 
-    database_url: str = "postgresql+psycopg://muk:muk@localhost:5432/muk"
+    database_url: str = "postgresql+psycopg://docchase:docchase@localhost:5432/docchase"
     preset: str = "ca-firm"
     presets_dir: Path = Path("config/presets")
     data_dir: Path = Path("data")
@@ -74,7 +74,7 @@ class Settings(BaseSettings):
     # System of record
     ledger: Literal["tally", "excel", "none"] = "tally"
     tally_url: str = "http://localhost:9000"
-    tally_company: str = "MUK & Associates"
+    tally_company: str = "Sharma & Associates"
     excel_path: Path = Path("data/ledger.xlsx")
 
 
@@ -141,7 +141,7 @@ class Preset(BaseModel):
     tone: Literal["polite", "firm"] = "polite"
     checklists: list[ChecklistSpec] = Field(default_factory=list)
     chase_payments: bool = True
-    payment_link_template: str = "upi://pay?pa=muk@upi&am={amount}&tn={reference}"
+    payment_link_template: str = "upi://pay?pa=business@upi&am={amount}&tn={reference}"
     cadence: CadenceSpec = Field(default_factory=CadenceSpec)
     ledger: LedgerSpec = Field(default_factory=LedgerSpec)
     autonomy: dict[str, int] = Field(default_factory=dict)  # action type -> level 0..2

@@ -32,7 +32,7 @@ OUT = ROOT / "out"
 def router_for(profile: dict[str, Any]) -> ModelRouter:
     settings = Settings(
         model_provider="ollama",
-        ollama_url=os.environ.get("MUK_OLLAMA_URL", "http://localhost:11434"),
+        ollama_url=os.environ.get("DOCCHASE_OLLAMA_URL", "http://localhost:11434"),
         text_model=profile["text_model"],
         vision_model=profile["vision_model"],
         cloud_enabled=profile.get("cloud", False),

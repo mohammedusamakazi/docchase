@@ -19,7 +19,7 @@ export default function App() {
   return (
     <div className="shell">
       <header className="top">
-        <span className="brand">MUK Back Office</span>
+        <span className="brand">DocChase</span>
         <nav>
           <NavLink to="/review">Review</NavLink>
           <NavLink to="/cases">Cases</NavLink>
