@@ -1,0 +1,21 @@
+[project]
+name = "docchase"
+version = "0.1.0"
+description = "Self-hosted agents that read, check, chase and update back-office records, with guardrails first."
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "Mohammed Usama Kazi" }]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+  "db: needs PostgreSQL (DATABASE_URL); skipped when it is not set",
+]
+
+[tool.mypy]
+python_version = "3.12"
+packages = ["app", "simulator", "evals"]
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true

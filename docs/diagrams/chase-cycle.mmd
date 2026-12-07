@@ -1,0 +1,26 @@
+sequenceDiagram
+  autonumber
+  participant W as Worker (scheduler)
+  participant O as Orchestrator
+  participant P as Policy engine
+  participant C as Client on WhatsApp
+  participant D as Document pipeline
+  participant A as Reply agent
+  participant H as Staff / owner
+  participant T as Tally
+
+  W->>O: Tick: November checklist, 2 items missing
+  O->>P: Propose send_template_reminder
+  P-->>O: allow (opted in, within limits, not quiet hours)
+  O->>C: Approved template reminder
+  C->>O: Photo of bill + "statement tomorrow"
+  O->>D: Read the photo
+  D-->>O: Purchase bill, fields, checks passed, confidence per field
+  O->>A: What does the text mean in this case?
+  A-->>O: intent promise(bank_statement, 2026-12-03)
+  O->>P: Propose file_document, record_promise, post_voucher
+  P-->>O: file + promise allowed · voucher needs the owner
+  O->>H: Voucher draft in the review queue (or YES/NO on WhatsApp)
+  H->>O: Approve
+  O->>T: Post voucher with idempotency key (REMOTEID)
+  Note over O: Every step is a hash-chained audit entry

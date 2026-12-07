@@ -1,0 +1,2 @@
+# Optional: local speech-to-text for WhatsApp voice notes (adds ~1 GB with the model).
+faster-whisper==1.2.1

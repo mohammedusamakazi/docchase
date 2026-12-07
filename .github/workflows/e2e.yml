@@ -1,0 +1,68 @@
+# The whole system the way a business runs it (Docker Compose, local models), against the
+# WhatsApp and Tally simulator: a simulated month with assertions, then a recorded browser
+# walkthrough of the review app. The videos are the demo.
+name: e2e
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  month:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+      - name: Read versions
+        run: grep -E '^[A-Z_]+=' versions.env >> "$GITHUB_ENV"
+      - name: Restore model cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.ollama-models
+          key: ollama-${{ env.OLLAMA_IMAGE }}-${{ env.CI_TEXT_MODEL }}-${{ env.CI_VISION_MODEL }}
+      - name: Start the demo stack
+        run: |
+          cp deploy/compose/demo.env .env
+          { echo "DOCCHASE_TEXT_MODEL=$CI_TEXT_MODEL"; echo "DOCCHASE_VISION_MODEL=$CI_VISION_MODEL"; } >> .env
+          cat > deploy/compose/compose.ci.yaml <<'YAML'
+          services:
+            ollama:
+              volumes: !override ["${HOME}/.ollama-models:/root/.ollama"]
+          YAML
+          C="docker compose --env-file versions.env --env-file .env -f deploy/compose/compose.yaml -f deploy/compose/compose.ci.yaml --profile demo"
+          echo "C=$C" >> "$GITHUB_ENV"
+          mkdir -p ~/.ollama-models
+          $C up -d --build postgres ollama
+          $C run --rm models
+          $C up -d --build --wait
+          $C exec -T app python -m app.seed scenario simulator/scenarios/ca-firm.yaml
+      - name: Simulated month
+        run: $C exec -T simulator python -m simulator.month --app http://app:8000 --sim http://localhost:8090 | tee month.txt
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22.23.5"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Browser walkthrough (recorded)
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - name: Logs on failure
+        if: failure()
+        run: $C logs --no-color > stack.log
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: e2e-demo
+          path: |
+            month.txt
+            stack.log
+            web/test-results/
+            web/playwright-report/
