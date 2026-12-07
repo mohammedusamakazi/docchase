@@ -22,6 +22,9 @@ resource "aws_security_group" "this" {
   description = "No inbound access; outbound HTTPS for WhatsApp, model downloads and updates"
   vpc_id      = data.aws_vpc.default.id
 
+  # Outbound to the internet is required: WhatsApp Cloud API, model and package downloads,
+  # and the Cloudflare Tunnel. Inbound stays closed.
+  #trivy:ignore:AWS-0104
   egress {
     description = "HTTPS"
     from_port   = 443
@@ -29,6 +32,9 @@ resource "aws_security_group" "this" {
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
+  # Outbound to the internet is required: WhatsApp Cloud API, model and package downloads,
+  # and the Cloudflare Tunnel. Inbound stays closed.
+  #trivy:ignore:AWS-0104
   egress {
     description = "HTTP for OS package mirrors"
     from_port   = 80
@@ -36,6 +42,9 @@ resource "aws_security_group" "this" {
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
+  # Outbound to the internet is required: WhatsApp Cloud API, model and package downloads,
+  # and the Cloudflare Tunnel. Inbound stays closed.
+  #trivy:ignore:AWS-0104
   egress {
     description = "Cloudflare Tunnel (QUIC)"
     from_port   = 7844

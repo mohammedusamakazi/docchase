@@ -41,7 +41,7 @@ HEALTHCHECK --interval=15s --timeout=3s --retries=5 \
 CMD ["sh", "-c", "alembic upgrade head && uvicorn app.api.main:app --host 0.0.0.0 --port 8000 --proxy-headers"]
 
 FROM base AS simulator
-RUN pip install reportlab==5.1.3 faker==40.69.0 numpy==2.5.5
+RUN pip install reportlab==5.1.3 faker==40.69.0 numpy==2.4.6
 COPY config/ config/
 COPY app/ app/
 COPY evals/ evals/

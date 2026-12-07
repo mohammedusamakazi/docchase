@@ -20,6 +20,14 @@ app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
   value: "postgresql+psycopg://docchase:$(POSTGRES_PASSWORD)@{{ include "docchase.name" . }}-postgres:5432/docchase"
 {{- end }}
 {{- end -}}
+{{- define "docchase.podSecurityContext" -}}
+securityContext:
+  runAsNonRoot: true
+  runAsUser: {{ . }}
+  runAsGroup: {{ . }}
+  fsGroup: {{ . }}
+  seccompProfile: {type: RuntimeDefault}
+{{- end -}}
 {{- define "docchase.securityContext" -}}
 securityContext:
   runAsNonRoot: true

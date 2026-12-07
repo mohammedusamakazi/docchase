@@ -15,15 +15,33 @@ spec:
       labels: {{- include "docchase.labels" . | nindent 8 }}
         app.kubernetes.io/component: ollama
     spec:
+      {{- include "docchase.podSecurityContext" 10001 | nindent 6 }}
       initContainers:
         - name: pull-models
           image: {{ .Values.ollama.image }}
           command: ["sh", "-c", "ollama serve & sleep 5 && ollama pull {{ .Values.ollama.textModel }} && ollama pull {{ .Values.ollama.visionModel }}"]
-          volumeMounts: [{name: models, mountPath: /root/.ollama}]
+          env:
+            - {name: HOME, value: /home/ollama}
+            - {name: OLLAMA_MODELS, value: /models}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: models, mountPath: /models}
+            - {name: home, mountPath: /home/ollama}
+            - {name: tmp, mountPath: /tmp}
       containers:
         - name: ollama
           image: {{ .Values.ollama.image }}
-          env: [{name: OLLAMA_KEEP_ALIVE, value: 30m}]
+          env:
+            - {name: OLLAMA_KEEP_ALIVE, value: 30m}
+            - {name: HOME, value: /home/ollama}
+            - {name: OLLAMA_MODELS, value: /models}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
           ports: [{name: http, containerPort: 11434}]
           readinessProbe: {httpGet: {path: /api/version, port: http}, periodSeconds: 10}
           resources:
@@ -31,7 +49,13 @@ spec:
             {{- if .Values.ollama.gpu }}
             limits: {nvidia.com/gpu: 1}
             {{- end }}
-          volumeMounts: [{name: models, mountPath: /root/.ollama}]
+          volumeMounts:
+            - {name: models, mountPath: /models}
+            - {name: home, mountPath: /home/ollama}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: home, emptyDir: {}}
+        - {name: tmp, emptyDir: {}}
   volumeClaimTemplates:
     - metadata: {name: models}
       spec:

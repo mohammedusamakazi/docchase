@@ -8,6 +8,7 @@ not exist as types, so no model output can ask for them.
 
 from __future__ import annotations
 
+import datetime as dt
 from datetime import date, datetime
 from decimal import Decimal
 from enum import IntEnum, StrEnum
@@ -159,7 +160,8 @@ class InterpretedIntent(BaseModel):
     intent: Intent
     confidence: float = Field(ge=0.0, le=1.0)
     amount: Decimal | None = None
-    date: date | None = None
+    # `dt.date`, not `date`: a field named `date` would hide the type while Pydantic resolves it.
+    date: dt.date | None = None
     item_codes: list[str] = Field(default_factory=list)
 
 

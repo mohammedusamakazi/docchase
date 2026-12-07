@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DocumentCard } from "./pages/ReviewQueue";
 
 const doc = {
@@ -11,6 +11,8 @@ const doc = {
 };
 
 describe("DocumentCard", () => {
+  afterEach(cleanup);
+
   it("highlights uncertain fields and shows failed checks", () => {
     render(<DocumentCard doc={doc} onSave={() => {}} />);
     expect(screen.getByText(/does not equal the total/)).toBeTruthy();

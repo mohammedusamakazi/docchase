@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from dataclasses import asdict, dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -34,7 +35,7 @@ class VoucherLine:
 @dataclass
 class Voucher:
     voucher_type: str  # Purchase | Journal | Receipt
-    date: date
+    date: dt.date
     party_ledger: str
     reference: str
     narration: str
