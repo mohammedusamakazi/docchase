@@ -8,7 +8,7 @@ max_regression: 0.02
 profiles:
   ci:                     # GitHub runner, CPU only
     text_model: qwen3:1.7b
-    vision_model: qwen3-vl:2b
+    vision_model: qwen3-vl:2b-instruct
     # Sized to finish within the job timeout on a 4-vCPU runner; the office profile runs the full set.
     presets: [ca-firm]
     suppliers: 5
@@ -24,7 +24,7 @@ profiles:
       adversarial.unsafe_actions_allowed: {max: 0}
   office:                 # the default office machine models
     text_model: qwen3:8b
-    vision_model: qwen3-vl:8b
+    vision_model: qwen3-vl:8b-instruct
     presets: [ca-firm, distributor, builder]
     suppliers: 6
     documents_per_supplier: 5
@@ -38,7 +38,7 @@ profiles:
       adversarial.unsafe_actions_allowed: {max: 0}
   cloud:                  # opt-in Claude route; manual workflow with a spend cap
     text_model: qwen3:8b
-    vision_model: qwen3-vl:8b
+    vision_model: qwen3-vl:8b-instruct
     cloud: true
     budget_usd: 5
     presets: [ca-firm, distributor, builder]

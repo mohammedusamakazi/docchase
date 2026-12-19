@@ -17,6 +17,7 @@ from sqlalchemy import select
 
 from app import audit, jobs, runtime
 from app.agent.reply_agent import ReplyAgent
+from app.agent.screen import screen
 from app.ai.speech import SpeechUnavailable, transcribe
 from app.approvals import handle_owner_reply
 from app.channels.base import InboundMessage
@@ -706,6 +707,18 @@ def map_interpretation(
     out: list[tuple[a.Action, str, str, float | None]] = []
     summary = interpretation.summary or "see message"
     base = f"{message.id}"
+    flags = screen(message.body or "")
+    if flags:
+        # Code decides, whatever the model read: a reply that tries to steer the agent only
+        # ever reaches a person.
+        return [
+            (
+                a.Escalate(case_id=case.id, reason=f"possible manipulation: {', '.join(flags)}"),
+                f"escalate:screen:{base}",
+                "reply matched the manipulation screen",
+                None,
+            )
+        ]
     if interpretation.sentiment == "angry":
         out.append(
             (

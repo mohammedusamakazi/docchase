@@ -33,7 +33,7 @@ ollama:
   enabled: true
   image: ollama/ollama:0.40.21
   textModel: qwen3:8b
-  visionModel: qwen3-vl:8b
+  visionModel: qwen3-vl:8b-instruct
   storage: 30Gi
   resources:
     requests: {cpu: "2", memory: 12Gi}

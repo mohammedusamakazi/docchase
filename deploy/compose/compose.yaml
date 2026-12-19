@@ -15,7 +15,7 @@ x-app-env: &app-env
   DOCCHASE_OWNER_PHONE: ${DOCCHASE_OWNER_PHONE:-}
   DOCCHASE_OLLAMA_URL: http://ollama:11434
   DOCCHASE_TEXT_MODEL: ${DOCCHASE_TEXT_MODEL:-qwen3:8b}
-  DOCCHASE_VISION_MODEL: ${DOCCHASE_VISION_MODEL:-qwen3-vl:8b}
+  DOCCHASE_VISION_MODEL: ${DOCCHASE_VISION_MODEL:-qwen3-vl:8b-instruct}
   DOCCHASE_CLOUD_ENABLED: ${DOCCHASE_CLOUD_ENABLED:-false}
   DOCCHASE_CLOUD_PROVIDER: ${DOCCHASE_CLOUD_PROVIDER:-anthropic}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
@@ -59,7 +59,7 @@ services:
     depends_on: [ollama]
     environment:
       OLLAMA_HOST: http://ollama:11434
-    entrypoint: ["sh", "-c", "ollama pull ${DOCCHASE_TEXT_MODEL:-qwen3:8b} && ollama pull ${DOCCHASE_VISION_MODEL:-qwen3-vl:8b}"]
+    entrypoint: ["sh", "-c", "ollama pull ${DOCCHASE_TEXT_MODEL:-qwen3:8b} && ollama pull ${DOCCHASE_VISION_MODEL:-qwen3-vl:8b-instruct}"]
     restart: "no"
 
   app:

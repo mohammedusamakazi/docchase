@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     model_provider: ModelProviderName = "ollama"
     ollama_url: str = "http://ollama:11434"
     text_model: str = "qwen3:8b"
-    vision_model: str = "qwen3-vl:8b"
+    vision_model: str = "qwen3-vl:8b-instruct"
     cloud_enabled: bool = False
     cloud_provider: Literal["anthropic", "bedrock", "vertex"] = "anthropic"
     cloud_document_model: str = "claude-sonnet-5-5"

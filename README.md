@@ -119,7 +119,7 @@ Details: [architecture](docs/architecture.md) · [agent design](docs/agent-desig
 |---|---|---|
 | Backend | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2 | Best document and AI libraries; typed actions end to end |
 | Agent logic | Plain Python state machine and typed proposals | Every decision traceable to code; frameworks would hide it ([ADR 0007](docs/adr/0007-plain-python-orchestration.md)) |
-| Local models | Ollama: `qwen3:8b` (text), `qwen3-vl:8b` (images); `qwen3:1.7b` and `qwen3-vl:2b` in CI | CPU or GPU, offline, one command ([ADR 0002](docs/adr/0002-local-models-by-default.md)) |
+| Local models | Ollama: `qwen3:8b` (text), `qwen3-vl:8b-instruct` (images); `qwen3:1.7b` and `qwen3-vl:2b-instruct` in CI | CPU or GPU, offline, one command ([ADR 0002](docs/adr/0002-local-models-by-default.md)) |
 | Cloud (opt-in) | Claude Sonnet 5.5 for hard documents, Haiku 5.5 for replies; direct API, Bedrock or Vertex | Only for uncertain items, masked text, spend caps |
 | Documents | PyMuPDF, Tesseract (PaddleOCR optional), zxing-cpp for QR | Exact and free on clean input; reduces model load |
 | Privacy | Presidio with Indian recognisers, regex fallback | Masks logs, audit data and any cloud prompt |

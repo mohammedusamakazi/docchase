@@ -15,6 +15,11 @@ facts the system holds: kill switch, consent, case state, reminder and rate limi
 autonomy level and confidence. Actions that should never happen (deleting entries, paying, changing
 bank details, messaging numbers without opt-in) do not exist as types.
 
+Before any proposal is made, a reply also passes a plain-code screen (`app/agent/screen.py`): text
+that tries to steer the agent (instruction overrides, role claims, tool names, bulk "mark all"
+requests, claimed approvals, bank detail changes) becomes one escalation to a person, whatever the
+model read. The screen is a first filter; the policy engine above is still what stops money actions.
+
 ## Consequences
 - The adversarial evals can assert a hard number: unsafe actions allowed = 0.
 - Every decision and its reasons are in the audit log and visible in the review app.
