@@ -50,6 +50,15 @@ jobs:
           docker exec ollama ollama pull "$CI_TEXT_MODEL"
           docker exec ollama ollama pull "$CI_VISION_MODEL"
           sudo chown -R "$USER" ~/.ollama-models
+      - name: Model smoke check
+        # One small structured call per model, printed raw, so a model that cannot follow
+        # the JSON format shows up here in seconds instead of as low scores an hour later.
+        run: |
+          for m in "$CI_TEXT_MODEL" "$CI_VISION_MODEL"; do
+            echo "== $m"
+            curl -sS localhost:11434/api/chat -d "{\"model\":\"$m\",\"stream\":false,\"think\":false,\"options\":{\"temperature\":0,\"num_predict\":200},\"format\":{\"type\":\"object\",\"properties\":{\"intent\":{\"type\":\"string\",\"enum\":[\"promise\",\"payment_made\",\"unclear\"]}},\"required\":[\"intent\"]},\"messages\":[{\"role\":\"user\",\"content\":\"Classify: I will pay on Friday\"}]}" \
+              | jq '{content: .message.content, thinking: (.message.thinking // "" | .[0:200]), eval_count, done_reason, error}'
+          done
       - name: Run evals
         run: |
           python -m evals.run --profile ci ${{ inputs.update_baseline && '--update-baseline' || '' }}

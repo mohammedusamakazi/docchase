@@ -122,7 +122,8 @@ def documents_suite(
             )
             progress(
                 f"document {doc_type}/{render} #{round_ + 1}: {extraction.status}, "
-                f"read as {extraction.doc_type.value}, {len(missing)} fields wrong or missing"
+                f"read as {extraction.doc_type.value}, {len(missing)} fields wrong or missing; "
+                f"{'; '.join(extraction.reasons)[:200]}"
             )
             result.documents += 1
             result.type_correct += int(extraction.doc_type.value == doc_type)
@@ -242,11 +243,15 @@ def replies_suite(router: ModelRouter, limit: int | None = None) -> dict[str, An
     failures = []
     for row in rows:
         case = _case(row["kind"])
-        interpretation, _ = _agent(router, case).interpret(
+        interpretation, trace = _agent(router, case).interpret(
             row["text"], _context(case), {i.code for i in case.items}
         )
         top = max(interpretation.intents, key=lambda i: i.confidence)
-        progress(f"reply {row['id']}: {top.intent.value} (expected {row['intent']})")
+        errors = [s["error"] for s in trace.steps if "error" in s]
+        progress(
+            f"reply {row['id']}: {top.intent.value} (expected {row['intent']})"
+            + (f" error: {errors[-1][:200]}" if errors else "")
+        )
         accepted = {row["intent"], *row.get("also", [])}
         ok = top.intent.value in accepted
         intent_ok += ok
