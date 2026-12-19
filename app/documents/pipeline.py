@@ -19,7 +19,7 @@ from app.ai.providers import ModelError, ModelRequest
 from app.ai.router import ModelRouter
 from app.documents import confidence as conf
 from app.documents.reading import ReadInput
-from app.documents.rules import candidates, grounded
+from app.documents.rules import candidates, classify, grounded, labelled
 from app.documents.schemas import (
     ALL_FIELD_NAMES,
     CRITICAL_FIELDS,
@@ -184,13 +184,22 @@ class DocumentPipeline:
         else:
             return self._unreadable("no text and no image could be read", routes)
 
+        # Cheapest first: printed labels settle what they can without a model.
+        rule_type = classify(read.text) if read.text.strip() else None
+        rule_fields = labelled(read.text) if read.text.strip() else {}
         try:
             doc_type, raw = self._to_fields(self.router.local(request, vision=vision).data)
         except ModelError as exc:
             routes.append("local_failed")
             doc_type, raw = DocType.OTHER, {}
-            if not self.router.cloud_available:
+            if not self.router.cloud_available and rule_type is None:
                 return self._unreadable(f"local model failed: {exc}", routes)
+        if rule_type or rule_fields:
+            routes.append("rules")
+        if doc_type is DocType.OTHER and rule_type:
+            doc_type = DocType(rule_type)
+        for name, value in rule_fields.items():
+            raw.setdefault(name, value)  # the model's reading stands; labels fill its gaps
 
         qr = {k: normalise(k, v) for k, v in read.qr_fields.items()}
         if qr:

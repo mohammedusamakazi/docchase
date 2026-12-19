@@ -88,3 +88,92 @@ def grounded(name: str, value: str, text: str) -> bool:
         return target in dates
     squashed_text = re.sub(r"\s+", "", text).upper()
     return re.sub(r"\s+", "", value).upper() in squashed_text
+
+
+# ------------------------------------------------------------------ labelled reading (first route)
+
+_TYPE_KEYWORDS: tuple[tuple[str, str], ...] = (
+    ("bank_statement", r"statement\s+(?:period|of\s+account)|opening\s+balance"),
+    ("ra_bill", r"\bra\s+bill\b|running\s+account|value\s+of\s+work"),
+    ("delivery_challan", r"delivery\s+challan"),
+    ("purchase_bill", r"tax\s+invoice|\binvoice\s+no|\bbill\s+no\b.*gstin|\bgstin\b"),
+    ("expense_receipt", r"\breceipt\b"),
+)
+_G = r"(\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z])"
+_D = _DATE.pattern
+_LABELLED: dict[str, tuple[str, ...]] = {
+    "buyer_gstin": (r"buyer\s+gstin\s*[:\-]?\s*" + _G,),
+    "supplier_gstin": (r"(?<!buyer\s)gstin\s*[:\-]?\s*" + _G,),
+    "invoice_date": (r"(?:invoice\s+date|dated)\s*[:\-]?\s*" + _D,),
+    "receipt_date": (r"\bdate\s*[:\-]?\s*" + _D,),
+    "bill_date": (r"\bdate\s*[:\-]?\s*" + _D,),
+    "period_from": (r"period\s*[:\-]?\s*" + _D,),
+    "period_to": (r"period\s*[:\-]?\s*" + _D + r"\s*(?:to|-)\s*" + _D,),
+    "account_last4": (r"account\s+(?:no|number)\.?\s*[:\-]?\s*[X*\d]*?(\d{4})\b",),
+}
+# Most specific label first: "Sub Total" must not be read as the invoice total.
+_AMOUNT_ORDER: dict[str, tuple[str, ...]] = {
+    "total_amount": (
+        r"grand\s+total|total\s+amount|amount\s+payable|invoice\s+total|net\s+payable",
+        r"(?<!sub\s)(?<!sub)\btotal\b",
+    ),
+    "taxable_value": (r"taxable\s+value|taxable\s+amount|sub\s*-?\s*total",),
+}
+
+
+def classify(text: str) -> str | None:
+    """A document type from printed keywords, or None. Invoices come back as purchase_bill;
+    the pipeline settles purchase versus sales from the business's own GSTIN."""
+    for doc_type, pattern in _TYPE_KEYWORDS:
+        if re.search(pattern, text, flags=re.IGNORECASE):
+            return doc_type
+    return None
+
+
+def labelled(text: str) -> dict[str, str]:
+    """Fields printed next to an unambiguous label. A label with two different values is skipped."""
+    out: dict[str, str] = {}
+
+    def unique(values: set[str]) -> str | None:
+        return next(iter(values)) if len(values) == 1 else None
+
+    for name, patterns in _LABELLED.items():
+        values: set[str] = set()
+        for pattern in patterns:
+            for match in re.finditer(pattern, text, flags=re.IGNORECASE):
+                raw = match.group(match.lastindex or 1) if name == "period_to" else match.group(1)
+                values.add(normalise(name, raw.upper() if "gstin" in name else raw))
+        if "gstin" in name:
+            values = {v for v in values if valid_gstin(v)}  # a misread GSTIN fails its check
+        if (value := unique(values)) is not None:
+            out[name] = value
+
+    for name, patterns in _AMOUNT_ORDER.items():
+        for pattern in patterns:
+            values = set()
+            for match in re.finditer(
+                r"(?:" + pattern + r")[^\d\n₹]{0,25}" + _NUMBER, text, flags=re.IGNORECASE
+            ):
+                if (amount := parse_amount(match.group(1))) is not None:
+                    values.add(f"{amount:.2f}")
+            if values:
+                if (value := unique(values)) is not None:
+                    out[name] = value
+                break
+
+    found = candidates(text)
+    for name in (
+        "cgst",
+        "sgst",
+        "igst",
+        "opening_balance",
+        "closing_balance",
+        "work_value",
+        "retention",
+        "invoice_number",
+        "bill_number",
+        "challan_number",
+    ):
+        if (value := unique(found.get(name, set()))) is not None:
+            out[name] = value
+    return out
