@@ -140,7 +140,7 @@ class Driver:
                 {
                     "summary": summary,
                     "messages_sent": dict(per_phone),
-                    "case_states": Counter(c["state"] for c in cases),
+                    "case_states": dict(Counter(c["state"] for c in cases)),
                 },
                 sort_keys=False,
                 allow_unicode=True,

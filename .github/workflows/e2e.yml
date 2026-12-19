@@ -42,7 +42,8 @@ jobs:
           $C up -d --build --wait
           $C exec -T app python -m app.seed scenario simulator/scenarios/ca-firm.yaml
       - name: Simulated month
-        run: $C exec -T simulator python -m simulator.month --app http://app:8000 --sim http://localhost:8090 | tee month.txt
+        shell: bash
+        run: set -o pipefail; $C exec -T simulator python -m simulator.month --app http://app:8000 --sim http://localhost:8090 | tee month.txt
       - uses: actions/setup-node@v6
         with:
           node-version: "22.23.5"

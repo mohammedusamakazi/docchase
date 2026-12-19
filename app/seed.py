@@ -19,6 +19,7 @@ from sqlalchemy import select
 
 from app import audit, runtime
 from app.db import session_scope
+from app.domain.actions import Autonomy
 from app.models import Counterparty
 
 
@@ -56,11 +57,25 @@ def upsert(rows: list[dict[str, Any]], opted_in_default: bool) -> int:
     return count
 
 
+def apply_autonomy(levels: dict[str, int]) -> None:
+    """Demo and CI only: start as if the shadow period were done. Every change is audited."""
+    with session_scope() as session:
+        for action_type, level in levels.items():
+            runtime.set_autonomy(
+                session,
+                action_type,
+                Autonomy(level),
+                "system",
+                "demo scenario: shadow period simulated",
+            )
+
+
 def main() -> None:
     kind, path = sys.argv[1], Path(sys.argv[2])
     if kind == "scenario":
-        rows = yaml.safe_load(path.read_text(encoding="utf-8"))["counterparties"]
-        print(upsert(rows, opted_in_default=True), "counterparties loaded")
+        scenario = yaml.safe_load(path.read_text(encoding="utf-8"))
+        print(upsert(scenario["counterparties"], opted_in_default=True), "counterparties loaded")
+        apply_autonomy(scenario.get("autonomy", {}))
     elif kind == "csv":
         with path.open(encoding="utf-8") as handle:
             print(

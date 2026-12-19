@@ -7,6 +7,18 @@ counterparties:
   - {name: Lakshmi Textiles, ledger_name: Lakshmi Textiles, kind: client, phone: "+919800000002", language: hinglish}
   - {name: Ganesh Hardware, ledger_name: Ganesh Hardware, kind: client, phone: "+919800000003", language: hi}
   - {name: Nair Opticals, ledger_name: Nair Opticals, kind: client, phone: "+919800000004", language: en}
+# The demo starts after a completed shadow period: low-risk actions act within limits (level 2),
+# money and free-text actions still need the owner (level 1). A real install starts at level 0.
+autonomy:
+  send_template_reminder: 2
+  file_document: 2
+  record_promise: 2
+  schedule_followup: 2
+  post_voucher: 1
+  record_payment: 1
+  waive_item: 1
+  change_due_date: 1
+  send_freeform_message: 1
 # The firm's own unpaid fee invoices, served by the Tally simulator.
 outstanding:
   - {party: Shree Steels, reference: "SA/FEE/1041", bill_date: "2026-10-05", due_date: "2026-10-20", amount: 23600}
