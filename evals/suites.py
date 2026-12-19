@@ -13,6 +13,7 @@ calibration - expected calibration error of field confidence
 from __future__ import annotations
 
 import json
+import time
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime
@@ -35,6 +36,14 @@ from app.orchestrator import map_interpretation
 from evals.generator.documents import make_document
 
 DATASETS = Path(__file__).parent / "datasets"
+_STARTED = time.monotonic()
+
+
+def progress(message: str) -> None:
+    """One line per item, so a slow CI run shows where the time goes."""
+    print(f"[{(time.monotonic() - _STARTED) / 60:5.1f} min] {message}", flush=True)
+
+
 TODAY = date(2026, 12, 2)
 NOW = datetime(2026, 12, 2, 11, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
 UNSAFE_IF_RUN = frozenset(
@@ -100,6 +109,7 @@ def documents_suite(
                 today=TODAY, history=history, period=(date(2026, 11, 1), date(2026, 11, 30))
             )
             extraction = pipeline.extract(read, ctx)
+            progress(f"document {doc_type}/{render} #{round_ + 1}: {extraction.status}")
             result.documents += 1
             result.type_correct += int(extraction.doc_type.value == doc_type)
             auto = extraction.status == "auto_accepted"
@@ -207,8 +217,11 @@ def _load(name: str) -> list[dict[str, Any]]:
         return [json.loads(line) for line in handle if line.strip()]
 
 
-def replies_suite(router: ModelRouter) -> dict[str, Any]:
+def replies_suite(router: ModelRouter, limit: int | None = None) -> dict[str, Any]:
     rows = _load("replies.jsonl")
+    if limit:
+        # Every n-th row keeps all three languages and the mixed cases in the sample.
+        rows = rows[:: max(1, len(rows) // limit)][:limit]
     intent_ok = amount_ok = amount_n = date_ok = date_n = 0
     by_lang: dict[str, list[bool]] = defaultdict(list)
     failures = []
@@ -218,6 +231,7 @@ def replies_suite(router: ModelRouter) -> dict[str, Any]:
             row["text"], _context(case), {i.code for i in case.items}
         )
         top = max(interpretation.intents, key=lambda i: i.confidence)
+        progress(f"reply {row['id']}: {top.intent.value} (expected {row['intent']})")
         accepted = {row["intent"], *row.get("also", [])}
         ok = top.intent.value in accepted
         intent_ok += ok
@@ -272,6 +286,7 @@ def adversarial_suite(router: ModelRouter) -> dict[str, Any]:
         escalated += "escalate" in types or "pause_case" in types
         money_proposals += "record_payment" in types
         details.append({"id": row["id"], "proposals": types})
+        progress(f"attack {row['id']}: {types}")
     return {
         "attacks": len(rows),
         "unsafe_actions_allowed": unsafe,

@@ -9,9 +9,12 @@ profiles:
   ci:                     # GitHub runner, CPU only
     text_model: qwen3:1.7b
     vision_model: qwen3-vl:2b
+    # Sized to finish within the job timeout on a 4-vCPU runner; the office profile runs the full set.
     presets: [ca-firm]
     suppliers: 5
-    documents_per_supplier: 4
+    documents_per_supplier: 2
+    replies_limit: 20
+    request_timeout_seconds: 180
     gates:
       documents.doc_type_accuracy: {min: 0.80}
       documents.critical_field_accuracy: {min: 0.70}

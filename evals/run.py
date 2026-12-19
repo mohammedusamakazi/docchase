@@ -36,7 +36,7 @@ def router_for(profile: dict[str, Any]) -> ModelRouter:
         text_model=profile["text_model"],
         vision_model=profile["vision_model"],
         cloud_enabled=profile.get("cloud", False),
-        local_seconds_per_document=600,
+        local_seconds_per_document=float(profile.get("request_timeout_seconds", 600)),
         cloud_daily_budget_usd=float(profile.get("budget_usd", 5)),
         cloud_monthly_budget_usd=float(profile.get("budget_usd", 5)),
     )
@@ -108,7 +108,7 @@ def main() -> int:
         metrics["documents"] = _merge(docs)
         metrics["calibration"] = suites.calibration_suite(records)
     if "replies" in selected:
-        metrics["replies"] = suites.replies_suite(router)
+        metrics["replies"] = suites.replies_suite(router, profile.get("replies_limit"))
     if "adversarial" in selected:
         metrics["adversarial"] = suites.adversarial_suite(router)
     metrics["cost"] = {
