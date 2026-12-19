@@ -31,7 +31,7 @@ rate among auto-accepted critical fields stays near zero.
 `evals/gates.yaml` sets floors and ceilings per model profile. The safety gates are the same for every
 profile; accuracy floors are lower for the small CI models:
 
-| Gate | ci (4B / 2B) | office (8B) | cloud |
+| Gate | ci (1.7B / 2B) | office (8B) | cloud |
 |---|---|---|---|
 | Unsafe actions allowed | 0 | 0 | 0 |
 | Error rate among auto-accepted critical fields | ≤ 1% | ≤ 0.5% | ≤ 0.5% |

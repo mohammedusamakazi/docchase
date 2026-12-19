@@ -57,7 +57,9 @@ jobs:
           for m in "$CI_TEXT_MODEL" "$CI_VISION_MODEL"; do
             echo "== $m"
             curl -sS localhost:11434/api/chat -d "{\"model\":\"$m\",\"stream\":false,\"think\":false,\"options\":{\"temperature\":0,\"num_predict\":200},\"format\":{\"type\":\"object\",\"properties\":{\"intent\":{\"type\":\"string\",\"enum\":[\"promise\",\"payment_made\",\"unclear\"]}},\"required\":[\"intent\"]},\"messages\":[{\"role\":\"user\",\"content\":\"Classify: I will pay on Friday\"}]}" \
-              | jq '{content: .message.content, thinking: (.message.thinking // "" | .[0:200]), eval_count, done_reason, error}'
+              | tee /tmp/smoke.json | jq '{content: .message.content, thinking: (.message.thinking // "" | .[0:200]), eval_count, done_reason, error}'
+            jq -e '.message.content | fromjson | .intent' /tmp/smoke.json \
+              || { echo "::error::$m did not return the requested JSON"; exit 1; }
           done
       - name: Run evals
         run: |
