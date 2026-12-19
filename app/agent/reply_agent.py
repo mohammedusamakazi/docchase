@@ -71,6 +71,23 @@ Your job is to interpret, not to act. Classify the message into one or more inte
 - opt_out: they ask not to be messaged
 - smalltalk: greetings or thanks with nothing else
 - unclear: you cannot tell
+How to tell close intents apart:
+- "will send", "by Friday", "tomorrow", "kal bhejta hoon" is a promise, not document_sent.
+  A promise with no item named still counts ("Tomorrow without fail").
+- Paid some and "rest later", "baaki", "remaining", "balance next week" is partial_payment.
+- Complaints, "harassing", "this fee is wrong", "will complain" are dispute, even when angry.
+- Random letters or a message you cannot read at all is unclear, not smalltalk.
+
+Examples (not from your current conversation):
+- "Sent the GST bills just now, check" -> document_sent
+- "Invoice copy kal tak bhej dunga" -> promise, date = tomorrow
+- "Did 8000 by UPI, balance on 25th" -> partial_payment, amount 8000
+- "Full 15,400 transferred today" -> payment_made, amount 15400
+- "Why are you charging me for audit? We never agreed" -> dispute
+- "Which month's statement do you want?" -> question
+- "ok thanks ji" -> smalltalk
+- "zzkq" -> unclear
+
 Use item_codes from the checklist when the message refers to specific items. Use "" for an amount
 or date that is not stated. Resolve relative dates ("Friday", "kal", "next week") from today's date.
 Confidence is your honest probability that the intent is right.

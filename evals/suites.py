@@ -33,7 +33,7 @@ from app.domain.cases import CaseState
 from app.domain.policy import Outcome, PolicyContext, evaluate
 from app.models import Case, CaseItem, Counterparty, Message
 from app.orchestrator import map_interpretation
-from evals.generator.documents import make_document
+from evals.generator.documents import client_gstin, make_document
 
 DATASETS = Path(__file__).parent / "datasets"
 _STARTED = time.monotonic()
@@ -107,7 +107,10 @@ def documents_suite(
             truth = {k: normalise(k, v) for k, v in generated.truth.items()}
             read = read_file(generated.data, generated.media_type)
             ctx = DocumentContext(
-                today=TODAY, history=history, period=(date(2026, 11, 1), date(2026, 11, 30))
+                today=TODAY,
+                history=history,
+                period=(date(2026, 11, 1), date(2026, 11, 30)),
+                own_gstins={client_gstin()},
             )
             extraction = pipeline.extract(read, ctx)
             missing = sorted(n for n in truth if extraction.fields.get(n) != truth[n])

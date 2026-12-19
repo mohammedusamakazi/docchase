@@ -20,7 +20,13 @@ from app.ai.router import ModelRouter
 from app.documents import confidence as conf
 from app.documents.reading import ReadInput
 from app.documents.rules import candidates, grounded
-from app.documents.schemas import CRITICAL_FIELDS, EXTRACTION_SCHEMA, FIELDS, DocType
+from app.documents.schemas import (
+    ALL_FIELD_NAMES,
+    CRITICAL_FIELDS,
+    EXTRACTION_SCHEMA,
+    FIELDS,
+    DocType,
+)
 from app.documents.validators import CheckResult, normalise, run_checks
 
 CRITICAL_THRESHOLD = 0.98
@@ -36,6 +42,7 @@ REQUIRED: dict[DocType, list[str]] = {
     DocType.RA_BILL: ["bill_number", "bill_date", "total_amount"],
     DocType.OTHER: [],
 }
+INVOICE_TYPES = frozenset({DocType.PURCHASE_BILL, DocType.SALES_INVOICE})
 NAME_FIELDS = frozenset({"supplier_name", "customer_name", "contractor_name", "merchant_name"})
 
 SYSTEM_PROMPT = """You read Indian business documents (GST invoices, bills, receipts, bank \
@@ -46,7 +53,8 @@ Rules:
 - Copy values exactly as printed. Do not calculate, round, correct or guess.
 - Leave out any field you cannot read clearly. A missing field is better than a wrong one.
 - Amounts: digits only as printed (commas allowed). Dates: as printed.
-- document_type: the best match; use "other" if none fits."""
+- document_type: the best match; use "other" if none fits.
+- Only fill fields that are printed on the document. Each field at most once."""
 
 
 @dataclass
@@ -67,6 +75,8 @@ class DocumentContext:
     known_party_names: list[str] = field(default_factory=list)
     period: tuple[date, date] | None = None
     known_numbers: set[str] = field(default_factory=set)
+    # GSTINs of the business whose books these are: decides purchase bill versus sales invoice.
+    own_gstins: set[str] = field(default_factory=set)
     history: LayoutHistory = field(default_factory=LayoutHistory)
 
 
@@ -125,17 +135,41 @@ class DocumentPipeline:
 
     @staticmethod
     def _to_fields(data: dict) -> tuple[DocType, dict[str, str]]:
+        """Model output -> (type, every known field it read). Filtering waits for _resolve."""
         try:
             doc_type = DocType(data.get("document_type", "other"))
         except ValueError:
             doc_type = DocType.OTHER
-        allowed = set(FIELDS[doc_type])
+        raw = data.get("fields") or {}
         out: dict[str, str] = {}
-        for item in data.get("fields", []):
-            name, value = item.get("name"), str(item.get("value", "")).strip()
-            if name in allowed and value and name not in out:
-                out[name] = normalise(name, value)
+        if isinstance(raw, dict):
+            for name, value in raw.items():
+                text = str(value or "").strip()
+                if name in ALL_FIELD_NAMES and text:
+                    out[name] = normalise(name, text)
         return doc_type, out
+
+    @staticmethod
+    def _resolve(
+        doc_type: DocType, fields: dict[str, str], ctx: DocumentContext
+    ) -> tuple[DocType, dict[str, str]]:
+        """Settle the invoice direction in code, then keep only the fields of the final type.
+
+        A purchase bill and a sales invoice are the same paper; which one it is depends on whose
+        books it goes into. When the business's own GSTIN is known, that decides it, not the model.
+        """
+        if doc_type in INVOICE_TYPES:
+            seller = fields.get("supplier_gstin") or fields.get("seller_gstin")
+            buyer = fields.get("buyer_gstin")
+            if seller and seller in ctx.own_gstins:
+                doc_type = DocType.SALES_INVOICE
+            elif buyer and buyer in ctx.own_gstins:
+                doc_type = DocType.PURCHASE_BILL
+            if seller:
+                key = "seller_gstin" if doc_type is DocType.SALES_INVOICE else "supplier_gstin"
+                fields = {**fields, key: seller}
+        allowed = set(FIELDS[doc_type])
+        return doc_type, {k: v for k, v in fields.items() if k in allowed}
 
     # ------------------------------------------------------------------ main entry
 
@@ -151,10 +185,10 @@ class DocumentPipeline:
             return self._unreadable("no text and no image could be read", routes)
 
         try:
-            doc_type, fields = self._to_fields(self.router.local(request, vision=vision).data)
+            doc_type, raw = self._to_fields(self.router.local(request, vision=vision).data)
         except ModelError as exc:
             routes.append("local_failed")
-            doc_type, fields = DocType.OTHER, {}
+            doc_type, raw = DocType.OTHER, {}
             if not self.router.cloud_available:
                 return self._unreadable(f"local model failed: {exc}", routes)
 
@@ -164,7 +198,8 @@ class DocumentPipeline:
             if doc_type == DocType.OTHER:
                 doc_type = DocType.PURCHASE_BILL
             for name, value in qr.items():
-                fields.setdefault(name, value)
+                raw.setdefault(name, value)
+        doc_type, fields = self._resolve(doc_type, raw, ctx)
 
         extraction = self._score(doc_type, fields, read, ctx, qr, routes, second={})
         if (
@@ -189,11 +224,12 @@ class DocumentPipeline:
             first.reasons.append(f"cloud route not used: {exc}")
             return first
         routes.append("cloud")
-        cloud_type, cloud_fields = self._to_fields(result.data)
+        cloud_type, cloud_raw = self._to_fields(result.data)
+        doc_type = first.doc_type if first.doc_type != DocType.OTHER else cloud_type
+        doc_type, cloud_fields = self._resolve(doc_type, cloud_raw, ctx)
         fields = dict(first.fields)
         for name, value in cloud_fields.items():
             fields.setdefault(name, value)  # fill gaps; never overwrite silently
-        doc_type = first.doc_type if first.doc_type != DocType.OTHER else cloud_type
         return self._score(doc_type, fields, read, ctx, qr, routes, second=cloud_fields)
 
     # ------------------------------------------------------------------ scoring

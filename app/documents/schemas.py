@@ -1,8 +1,9 @@
 """Document types, their fields, and which fields are critical.
 
-The model is asked for a flat list of name/value strings (one schema for every document type and
-every provider). Code then parses and validates the values, so a model can never put a number into
-the system that the validators have not checked.
+The model is asked for one object of optional string fields (one schema for every document type
+and every provider). Each field can appear at most once, so constrained decoding cannot loop.
+Code then parses and validates the values, so a model can never put a number into the system that
+the validators have not checked.
 """
 
 from __future__ import annotations
@@ -123,16 +124,9 @@ EXTRACTION_SCHEMA: dict[str, Any] = {
     "properties": {
         "document_type": {"type": "string", "enum": [t.value for t in DocType]},
         "fields": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "name": {"type": "string", "enum": ALL_FIELD_NAMES},
-                    "value": {"type": "string"},
-                },
-                "required": ["name", "value"],
-                "additionalProperties": False,
-            },
+            "type": "object",
+            "properties": {name: {"type": "string"} for name in ALL_FIELD_NAMES},
+            "additionalProperties": False,
         },
     },
     "required": ["document_type", "fields"],

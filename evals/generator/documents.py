@@ -58,6 +58,11 @@ def _money(value: Decimal) -> str:
     return f"{value:,.2f}"
 
 
+def client_gstin() -> str:
+    """The GSTIN of the business whose books the generated documents belong to (Mehta Traders)."""
+    return make_gstin(random.Random(27), "27")
+
+
 def _party(seed: int) -> tuple[Faker, random.Random]:
     faker = Faker("en_IN")
     faker.seed_instance(seed)
@@ -72,8 +77,11 @@ def _invoice_truth(
 ) -> tuple[dict[str, str], list[tuple[str, int, Decimal]], Decimal]:
     supplier_faker, supplier_rng = _party(supplier_seed)
     supplier = supplier_faker.company().replace(",", "")
-    supplier_gstin = make_gstin(supplier_rng)
-    buyer_gstin = make_gstin(rng, "27")
+    # A purchase bill is a supplier's invoice to the client; a sales invoice is the client's own.
+    if kind == "purchase_bill":
+        supplier_gstin, buyer_gstin = make_gstin(supplier_rng), client_gstin()
+    else:
+        supplier_gstin, buyer_gstin = client_gstin(), make_gstin(supplier_rng)
     items = [
         (
             faker.word().title()
@@ -121,7 +129,7 @@ def _invoice_truth(
 
 def _qr_payload(truth: dict[str, str]) -> str:
     data = {
-        "SellerGstin": truth.get("supplier_gstin"),
+        "SellerGstin": truth.get("supplier_gstin") or truth.get("seller_gstin"),
         "BuyerGstin": truth["buyer_gstin"],
         "DocNo": truth["invoice_number"],
         "DocTyp": "INV",

@@ -497,6 +497,10 @@ def _document_context(svc: Services, case: Case, layout_key: str | None) -> Docu
         sender_name=case.counterparty.name,
         period=_month_bounds(case.period),
         known_numbers=numbers,
+        # A client's documents go into the client's own books.
+        own_gstins={case.counterparty.gstin}
+        if case.counterparty.kind == "client" and case.counterparty.gstin
+        else set(),
         history=history,
     )
 
