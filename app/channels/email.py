@@ -8,9 +8,15 @@ from datetime import UTC, datetime
 from email import message_from_bytes, policy
 from email.message import EmailMessage
 from email.utils import make_msgid, parseaddr, parsedate_to_datetime
+from typing import Any
 
 from app.channels.base import Attachment, ChannelError, InboundMessage
 from app.config import Settings
+
+
+def _payload_bytes(part: Any) -> bytes:
+    payload = part.get_payload(decode=True)
+    return payload if isinstance(payload, bytes) else b""
 
 
 def parse_email(raw: bytes) -> InboundMessage:
@@ -23,15 +29,15 @@ def parse_email(raw: bytes) -> InboundMessage:
             received = received.replace(tzinfo=UTC)
     except (TypeError, ValueError):
         received = datetime.now(UTC)
-    body = message.get_body(preferencelist=("plain",))  # type: ignore[attr-defined]
+    body = message.get_body(preferencelist=("plain",))
     text = body.get_content() if body is not None else ""
     attachments = [
         Attachment(
             filename=part.get_filename() or "attachment",
             media_type=part.get_content_type(),
-            data=part.get_payload(decode=True) or b"",
+            data=_payload_bytes(part),
         )
-        for part in message.iter_attachments()  # type: ignore[attr-defined]
+        for part in message.iter_attachments()
     ]
     subject = str(message.get("Subject", ""))
     return InboundMessage(

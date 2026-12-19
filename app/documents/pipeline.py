@@ -243,10 +243,10 @@ class DocumentPipeline:
                 if name not in fields:
                     reasons.append(f"{name} not found")
                     status = "needs_review"
-            for name, value in scores.items():
+            for name, score in scores.items():
                 threshold = CRITICAL_THRESHOLD if name in CRITICAL_FIELDS else STANDARD_THRESHOLD
-                if value < threshold and (name in CRITICAL_FIELDS or name in REQUIRED[doc_type]):
-                    reasons.append(f"{name} confidence {value:.2f} below {threshold:.2f}")
+                if score < threshold and (name in CRITICAL_FIELDS or name in REQUIRED[doc_type]):
+                    reasons.append(f"{name} confidence {score:.2f} below {threshold:.2f}")
                     status = "needs_review"
             if doc_type == DocType.OTHER:
                 reasons.append("document type not recognised")

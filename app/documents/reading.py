@@ -91,7 +91,9 @@ def _ocr(image: PILImage.Image, engine: str) -> tuple[str, float]:
     data = pytesseract.image_to_data(
         image, lang="eng", config="--psm 6", output_type=pytesseract.Output.DICT
     )
-    words, confidences, lines = [], [], {}
+    words: list[str] = []
+    confidences: list[float] = []
+    lines: dict[tuple[int, int, int], list[str]] = {}
     for i, word in enumerate(data["text"]):
         if not word.strip():
             continue

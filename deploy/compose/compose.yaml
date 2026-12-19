@@ -76,6 +76,10 @@ services:
 
   worker:
     image: ${IMAGE_PREFIX}:${IMAGE_TAG}
+    build:
+      context: ../..
+      target: app
+      args: {PYTHON_IMAGE: "${PYTHON_IMAGE}", NODE_IMAGE: "${NODE_IMAGE}"}
     environment: *app-env
     volumes: [documents:/srv/data]
     command: ["python", "-m", "app.worker", "--interval", "${DOCCHASE_WORKER_INTERVAL:-30}"]

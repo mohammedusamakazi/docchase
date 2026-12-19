@@ -21,7 +21,7 @@ from app.domain.actions import Escalate
 from app.models import Job, Message
 from app.orchestrator import run_job, store_inbound, tick
 from app.proposals import propose
-from app.services import build_services
+from app.services import Services, build_services
 
 log = structlog.get_logger()
 
@@ -71,7 +71,7 @@ def run_once() -> int:
     return done
 
 
-def _escalate_failed(svc, job: Job) -> None:  # type: ignore[no-untyped-def]
+def _escalate_failed(svc: Services, job: Job) -> None:
     audit.record(
         svc.session,
         actor="system",

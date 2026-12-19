@@ -92,13 +92,13 @@ def open_period(svc: Services, period: str) -> list[Case]:
             if bill.due_date is None or bill.due_date <= today:
                 overdue.setdefault(bill.party_ledger, []).append(bill)
         for ledger_name, party_bills in overdue.items():
-            party = svc.session.execute(
+            payer = svc.session.execute(
                 select(Counterparty).where(Counterparty.ledger_name == ledger_name)
             ).scalar_one_or_none()
-            if party is None:
+            if payer is None:
                 continue
             due = min((b.due_date or today) for b in party_bills)
-            case = _get_or_create_case(svc, party, period, "payment", due)
+            case = _get_or_create_case(svc, payer, period, "payment", due)
             if case is None:
                 continue
             for bill in party_bills:
