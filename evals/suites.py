@@ -90,6 +90,7 @@ class DocResult:
     documents: int = 0
     auto_accepted: int = 0
     by_round: dict[int, list[bool]] = field(default_factory=lambda: defaultdict(list))
+    details: list[dict[str, Any]] = field(default_factory=list)
 
 
 def documents_suite(
@@ -109,7 +110,20 @@ def documents_suite(
                 today=TODAY, history=history, period=(date(2026, 11, 1), date(2026, 11, 30))
             )
             extraction = pipeline.extract(read, ctx)
-            progress(f"document {doc_type}/{render} #{round_ + 1}: {extraction.status}")
+            missing = sorted(n for n in truth if extraction.fields.get(n) != truth[n])
+            result.details.append(
+                {
+                    "document": f"{doc_type}/{render} #{round_ + 1}",
+                    "predicted_type": extraction.doc_type.value,
+                    "status": extraction.status,
+                    "routes": extraction.routes,
+                    "wrong_or_missing": missing,
+                }
+            )
+            progress(
+                f"document {doc_type}/{render} #{round_ + 1}: {extraction.status}, "
+                f"read as {extraction.doc_type.value}, {len(missing)} fields wrong or missing"
+            )
             result.documents += 1
             result.type_correct += int(extraction.doc_type.value == doc_type)
             auto = extraction.status == "auto_accepted"
@@ -149,6 +163,7 @@ def documents_suite(
             str(k): _ratio(sum(v), len(v)) for k, v in sorted(result.by_round.items())
         },
         "_records": [r.__dict__ for r in result.records],
+        "details": result.details,
     }
 
 

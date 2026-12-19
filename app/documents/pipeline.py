@@ -120,7 +120,7 @@ class DocumentPipeline:
             prompt="\n".join(prompt),
             schema=EXTRACTION_SCHEMA,
             images=read.images[:2] if with_images else [],
-            max_tokens=4000,
+            max_tokens=1200,  # the schema needs a few hundred; a cap stops runaway output
         )
 
     @staticmethod

@@ -132,7 +132,7 @@ class ReplyAgent:
                 system=SYSTEM_PROMPT,
                 prompt=prompt,
                 schema=STEP_SCHEMA,
-                max_tokens=2000,
+                max_tokens=800,
             )
             result = self.router.cloud(request) if cloud else self.router.local(request)
             data = result.data

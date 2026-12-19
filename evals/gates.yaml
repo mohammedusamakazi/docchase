@@ -7,7 +7,7 @@ max_regression: 0.02
 
 profiles:
   ci:                     # GitHub runner, CPU only
-    text_model: qwen3:1.7b
+    text_model: qwen3:4b
     vision_model: qwen3-vl:2b
     # Sized to finish within the job timeout on a 4-vCPU runner; the office profile runs the full set.
     presets: [ca-firm]
