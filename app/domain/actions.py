@@ -131,7 +131,7 @@ TIERS: dict[str, Tier] = {
     "pause_case": Tier.INTERNAL,
 }
 
-MONEY_ACTIONS = frozenset({"post_voucher", "record_payment"})
+MONEY_ACTIONS = frozenset({"post_voucher", "record_payment", "waive_item"})
 OUTBOUND_ACTIONS = frozenset({"send_template_reminder", "send_freeform_message"})
 
 

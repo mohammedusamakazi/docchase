@@ -7,8 +7,10 @@ SKIP LOCKED. `--once` runs a single pass (used by tests and the simulated month)
 from __future__ import annotations
 
 import argparse
+import os
 import time
 import traceback
+from pathlib import Path
 
 import structlog
 
@@ -101,9 +103,11 @@ def main() -> None:
     if args.once:
         run_once()
         return
+    heartbeat = Path(os.environ.get("DOCCHASE_HEARTBEAT", "/tmp/worker-heartbeat"))
     while True:
         try:
             run_once()
+            heartbeat.touch()  # the container health check reads this file's age
         except Exception as exc:  # keep the worker alive; the next pass retries
             log.error("worker_pass_failed", error=str(exc))
         time.sleep(args.interval)

@@ -85,6 +85,12 @@ services:
     environment: *app-env
     volumes: [documents:/srv/data]
     command: ["python", "-m", "app.worker", "--interval", "${DOCCHASE_WORKER_INTERVAL:-30}"]
+    healthcheck:
+      # Healthy while the worker has finished a pass in the last 5 minutes.
+      test: ["CMD", "python", "-c", "import os, sys, time; sys.exit(time.time() - os.path.getmtime('/tmp/worker-heartbeat') > 300)"]
+      interval: 15s
+      start_period: 60s
+      retries: 3
     depends_on:
       app: {condition: service_healthy}
     extra_hosts: ["host.docker.internal:host-gateway"]
