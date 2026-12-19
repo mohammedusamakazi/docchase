@@ -53,6 +53,8 @@ services:
 
   models:
     # One-shot: pulls the configured models into the shared volume, then exits.
+    # Started only by `docker compose run --rm models` (the installer and CI do this).
+    profiles: [setup]
     image: ${OLLAMA_IMAGE}
     depends_on: [ollama]
     environment:

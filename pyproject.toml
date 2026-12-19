@@ -8,6 +8,7 @@ authors = [{ name = "Mohammed Usama Kazi" }]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-q"
 markers = [
   "db: needs PostgreSQL (DATABASE_URL); skipped when it is not set",
