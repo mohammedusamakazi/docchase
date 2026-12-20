@@ -109,6 +109,24 @@ def layout_key_for(doc_type: str, fields: dict[str, str]) -> str:
     return Extraction(DocType(doc_type), fields, {}, CheckResult(), [], "").layout_key
 
 
+# Fields that only one document type has: when the model says "other" but read these, the
+# fields decide. Checked in order; invoices last because receipts can show a GSTIN too.
+_TYPE_SIGNATURES: tuple[tuple[DocType, frozenset[str]], ...] = (
+    (DocType.BANK_STATEMENT, frozenset({"period_from", "period_to", "opening_balance"})),
+    (DocType.RA_BILL, frozenset({"work_value", "retention", "bill_number"})),
+    (DocType.DELIVERY_CHALLAN, frozenset({"challan_number"})),
+    (DocType.EXPENSE_RECEIPT, frozenset({"merchant_name", "receipt_date"})),
+    (DocType.PURCHASE_BILL, frozenset({"invoice_number", "supplier_gstin", "buyer_gstin"})),
+)
+
+
+def _type_from_fields(fields: dict[str, str]) -> DocType:
+    for doc_type, signature in _TYPE_SIGNATURES:
+        if signature & fields.keys():
+            return doc_type
+    return DocType.OTHER
+
+
 class DocumentPipeline:
     def __init__(self, router: ModelRouter) -> None:
         self.router = router
@@ -158,6 +176,8 @@ class DocumentPipeline:
         A purchase bill and a sales invoice are the same paper; which one it is depends on whose
         books it goes into. When the business's own GSTIN is known, that decides it, not the model.
         """
+        if doc_type is DocType.OTHER:
+            doc_type = _type_from_fields(fields)
         if doc_type in INVOICE_TYPES:
             seller = fields.get("supplier_gstin") or fields.get("seller_gstin")
             buyer = fields.get("buyer_gstin")

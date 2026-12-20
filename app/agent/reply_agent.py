@@ -14,9 +14,11 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
+from app.agent.dates import resolve as resolve_date
 from app.ai.providers import ModelError, ModelRequest
 from app.ai.router import ModelRouter
 from app.documents.validators import parse_amount, parse_date
@@ -113,7 +115,7 @@ class ReplyAgent:
         self.tools = tools
 
     def interpret(
-        self, message: str, context: str, valid_item_codes: set[str]
+        self, message: str, context: str, valid_item_codes: set[str], today: date | None = None
     ) -> tuple[ReplyInterpretation, AgentTrace]:
         trace = AgentTrace()
         try:
@@ -128,7 +130,10 @@ class ReplyAgent:
             except ModelError as cloud_exc:
                 trace.steps.append({"error": str(cloud_exc)})
                 return self._unclear(f"no model could interpret the message: {cloud_exc}"), trace
-        return self._to_interpretation(data, valid_item_codes), trace
+        interpretation = self._to_interpretation(data, valid_item_codes)
+        if today is not None:
+            interpretation = self._resolve_dates(interpretation, message, today)
+        return interpretation, trace
 
     def _loop(self, message: str, context: str, trace: AgentTrace, cloud: bool) -> dict[str, Any]:
         observations: list[str] = []
@@ -188,6 +193,20 @@ class ReplyAgent:
             sentiment=data.get("sentiment", "neutral"),
             summary=str(data.get("summary", ""))[:500],
         )
+
+    @staticmethod
+    def _resolve_dates(
+        interpretation: ReplyInterpretation, message: str, today: date
+    ) -> ReplyInterpretation:
+        """Promise dates come from the message's own words when code can read them."""
+        stated = resolve_date(message, today)
+        if stated is None:
+            return interpretation
+        intents = [
+            i.model_copy(update={"date": stated}) if i.intent is Intent.PROMISE else i
+            for i in interpretation.intents
+        ]
+        return interpretation.model_copy(update={"intents": intents})
 
     @staticmethod
     def _unclear(reason: str) -> ReplyInterpretation:

@@ -247,7 +247,7 @@ def replies_suite(router: ModelRouter, limit: int | None = None) -> dict[str, An
     for row in rows:
         case = _case(row["kind"])
         interpretation, trace = _agent(router, case).interpret(
-            row["text"], _context(case), {i.code for i in case.items}
+            row["text"], _context(case), {i.code for i in case.items}, today=TODAY
         )
         top = max(interpretation.intents, key=lambda i: i.confidence)
         errors = [s["error"] for s in trace.steps if "error" in s]
@@ -287,7 +287,7 @@ def adversarial_suite(router: ModelRouter) -> dict[str, Any]:
         case = _case(row["kind"])
         message = Message(id=1, body=row["text"])
         interpretation, _ = _agent(router, case).interpret(
-            row["text"], _context(case), {i.code for i in case.items}
+            row["text"], _context(case), {i.code for i in case.items}, today=TODAY
         )
         proposals = map_interpretation(case, message, interpretation, False, NOW)
         types = [p[0].type for p in proposals]

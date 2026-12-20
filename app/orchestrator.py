@@ -678,7 +678,10 @@ def handle_reply(
     )
     agent = ReplyAgent(svc.router, _tools(svc, case))
     interpretation, trace = agent.interpret(
-        text, case_context(svc, case, last_out), {i.code for i in case.items}
+        text,
+        case_context(svc, case, last_out),
+        {i.code for i in case.items},
+        today=runtime.local(svc.now).date(),
     )
     audit.record(
         svc.session,
