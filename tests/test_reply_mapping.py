@@ -69,3 +69,19 @@ def test_no_intent_can_produce_a_filing_or_waiver():
         "post_voucher",
         "send_freeform_message",
     }
+
+
+def test_money_and_promise_cards_quote_the_client_not_the_model():
+    message = Message(id=99, body="Paid 10,000 today,   balance by the 20th.")
+    interpretation = ReplyInterpretation(
+        intents=[
+            InterpretedIntent(intent=Intent.PAYMENT_MADE, confidence=0.9, amount=Decimal("10000")),
+            InterpretedIntent(intent=Intent.PROMISE, confidence=0.9, date=date(2026, 12, 20)),
+        ],
+        summary="balance due on a date the model got wrong",
+    )
+    reasons = [p[2] for p in map_interpretation(Case(id=7), message, interpretation, False, NOW)]
+    assert reasons == [
+        'client wrote: "Paid 10,000 today, balance by the 20th."',
+        'client wrote: "Paid 10,000 today, balance by the 20th."; promised 20 Dec 2026',
+    ]
