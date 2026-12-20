@@ -2,7 +2,8 @@
 
 A small model is unreliable at calendar arithmetic ("by Friday" on a Wednesday), so the date is
 read from the message itself: English, Hindi and Hinglish words for days, weekdays and dates.
-The earliest expression in the message wins ("Statement kal, aur bills Friday tak" -> kal).
+The earliest expression in the message wins ("Statement kal, aur bills Friday tak" -> kal), except
+"today" when another date is given: "Paid 10,000 today, balance by the 20th" promises the 20th.
 """
 
 from __future__ import annotations
@@ -41,7 +42,8 @@ _NEXT_WEEK = rf"next week|agle hafte|{_HI_START}अगले हफ्ते{_HI
 _MONTH_END = r"month[- ]end|end of (?:the )?month|mahine ke end"
 _DAY_MONTH = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3,9})\b")
 _DAY_ONLY = re.compile(
-    r"\b(\d{1,2})(?:st|nd|rd|th)?\s*(?:tareekh|tarikh|तारीख)|\bon\s+(\d{1,2})(?:st|nd|rd|th)\b"
+    r"\b(\d{1,2})(?:st|nd|rd|th)?\s*(?:tareekh|tarikh|तारीख)"
+    r"|\b(?:on|by|till|until|before)\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b"
 )
 _WEEKDAY = re.compile(
     r"(?<![\w\u0900-\u097F])("
@@ -68,9 +70,12 @@ def resolve(text: str, today: date) -> date | None:
     """The earliest date expression in the text, as a calendar date on or after today."""
     lowered = (text or "").lower()
     found: list[tuple[int, date]] = []
+    said_today: list[tuple[int, date]] = []
     for pattern, days in _OFFSETS:
         if match := re.search(pattern, lowered):
-            found.append((match.start(), today + timedelta(days=days)))
+            (said_today if days == 0 else found).append(
+                (match.start(), today + timedelta(days=days))
+            )
     if match := re.search(_NEXT_WEEK, lowered):
         found.append((match.start(), _next_weekday(today, 0)))
     if match := re.search(_MONTH_END, lowered):
@@ -89,4 +94,5 @@ def resolve(text: str, today: date) -> date | None:
         resolved = _day_of_month(today, int(match.group(1) or match.group(2)))
         if resolved:
             found.append((match.start(), resolved))
+    found = found or said_today  # "today" is the promise only when no other date is given
     return min(found, key=lambda item: item[0])[1] if found else None

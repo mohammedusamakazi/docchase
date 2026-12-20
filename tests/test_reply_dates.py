@@ -20,6 +20,11 @@ WEDNESDAY = date(2026, 12, 2)
         ("Statement kal, aur bills Friday tak.", date(2026, 12, 3)),
         ("baaki 20 tareekh tak", date(2026, 12, 20)),
         ("next Wednesday", date(2026, 12, 9)),
+        ("Balance by the 20th.", date(2026, 12, 20)),
+        ("Will pay until 15th", date(2026, 12, 15)),
+        ("Paid 10,000 towards the fee today, balance by the 20th.", date(2026, 12, 20)),
+        ("Aaj 5000 bhej diya, baaki 20 tareekh tak", date(2026, 12, 20)),
+        ("Will pay today", WEDNESDAY),
         ("agle hafte", date(2026, 12, 7)),
     ],
 )
@@ -34,3 +39,14 @@ def test_day_already_passed_means_next_month() -> None:
 def test_no_date_words() -> None:
     assert resolve("Paid 10,000 via NEFT", WEDNESDAY) is None
     assert resolve("निकला नहीं", WEDNESDAY) is None
+
+
+def test_a_past_date_from_the_model_is_dropped() -> None:
+    from app.agent.reply_agent import ReplyAgent
+    from app.domain.actions import Intent, InterpretedIntent, ReplyInterpretation
+
+    model = ReplyInterpretation(
+        intents=[InterpretedIntent(intent=Intent.PROMISE, confidence=0.9, date=date(2026, 12, 1))]
+    )
+    result = ReplyAgent._resolve_dates(model, "will send soon", WEDNESDAY)
+    assert result.intents[0].date is None
