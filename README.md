@@ -86,6 +86,59 @@ client data to an outside AI service, so local models are the default, not an op
 
 ## Architecture
 
+Everything runs on the business's own machine. Teal is where a model is used; navy is plain code.
+
+```mermaid
+flowchart LR
+  classDef ext fill:#F6F5F1,stroke:#121A2B,color:#121A2B
+  classDef core fill:#121A2B,stroke:#121A2B,color:#F6F5F1
+  classDef ai fill:#0E7C6B,stroke:#0E7C6B,color:#F6F5F1
+  classDef store fill:#FFFFFF,stroke:#0E7C6B,color:#121A2B
+
+  subgraph Outside["Outside the office"]
+    WA["WhatsApp Business<br/>Cloud API"]:::ext
+    EM["Email<br/>IMAP / SMTP"]:::ext
+    CC["Optional: Claude through the<br/>business's own cloud account"]:::ext
+  end
+
+  subgraph Box["The business's own machine · Docker Compose"]
+    TUN["Cloudflare Tunnel<br/>inbound webhooks only"]:::core
+    API["FastAPI<br/>webhooks · API · sign-in"]:::core
+    ORC["Case orchestrator<br/>state machine"]:::core
+    AG["Reply agent<br/>after a code screen<br/>read-only tools"]:::ai
+    DOC["Document pipeline<br/>QR · labels · OCR · vision"]:::ai
+    POL["Policy engine<br/>code, not model"]:::core
+    EXE["Executor<br/>idempotent writes"]:::core
+    JOB["Worker + job queue<br/>in Postgres"]:::core
+    LLM["Ollama<br/>local models"]:::ai
+    DB[("PostgreSQL<br/>cases · proposals · audit chain")]:::store
+    UI["Review app (PWA)<br/>approvals · shadow verdicts"]:::core
+    CON["Connectors<br/>Tally · Excel"]:::core
+  end
+
+  TALLY["TallyPrime"]:::ext
+  STAFF["Owner and staff<br/>phone or PC"]:::ext
+
+  WA <--> TUN --> API
+  EM <--> JOB
+  API --> JOB --> ORC
+  ORC --> DOC --> LLM
+  ORC --> AG --> LLM
+  DOC -. opt-in, masked .-> CC
+  AG -. opt-in, masked .-> CC
+  ORC -- typed proposals --> POL
+  POL -- allowed --> EXE
+  POL -- needs a person --> UI
+  UI -- approve / reject --> EXE
+  EXE --> CON --> TALLY
+  EXE --> WA
+  ORC --> DB
+  EXE --> DB
+  STAFF --> UI
+```
+
+### One chase cycle
+
 ```mermaid
 sequenceDiagram
   autonumber
@@ -110,8 +163,61 @@ sequenceDiagram
   O->>T: Post voucher (REMOTEID = idempotency key)
 ```
 
+### How a reply is handled
+
+Code screens the reply before the model sees it, reads promised dates itself, and turns intents into
+typed proposals. The model never chooses an action.
+
+```mermaid
+flowchart LR
+  classDef n fill:#FFFFFF,stroke:#121A2B,color:#121A2B
+  classDef c fill:#121A2B,stroke:#121A2B,color:#F6F5F1
+  classDef a fill:#0E7C6B,stroke:#0E7C6B,color:#F6F5F1
+  classDef p fill:#F6F5F1,stroke:#0E7C6B,color:#121A2B
+  IN["Reply on WhatsApp or e-mail<br/>text · voice note · attachment"]:::n --> K{"Known<br/>number?"}:::n
+  K -- "no" --> DROP["Not answered<br/>audited"]:::p
+  K -- "yes" --> SC{"Manipulation screen, in code<br/>instruction override · role claim · tool names<br/>'mark all paid' · claimed approval · bank details"}:::c
+  SC -- "flagged" --> ESC["Escalate to a person<br/>with the reason"]:::p
+  SC -- "ordinary" --> AG["Reply agent, local model<br/>intents · amounts · language<br/>at most 2 read-only tool calls"]:::a
+  AG --> DT["Promised dates, in code<br/>kal · Friday · शुक्रवार · 20 tareekh"]:::c
+  DT --> MAP["map_interpretation, in code<br/>intents become typed proposals"]:::c
+  MAP --> POL{"Policy engine<br/>kill switch · consent · limits<br/>quiet hours · autonomy · confidence"}:::c
+  POL -- "allow" --> ACT["Execute<br/>idempotent, audited"]:::p
+  POL -- "approve" --> REV["Review app or<br/>YES A1F3 on WhatsApp"]:::p
+  POL -- "shadow" --> SH["Record only<br/>staff mark right or wrong"]:::p
+  POL -- "defer / deny" --> LATER["Retry later or refuse<br/>with reasons"]:::p
+```
+
+### How a document is read
+
+The cheapest reading first: QR, text layer and printed labels need no model. Code settles the document
+type and checks every number; only uncertain fields reach a person.
+
+```mermaid
+flowchart LR
+  classDef n fill:#FFFFFF,stroke:#121A2B,color:#121A2B
+  classDef c fill:#121A2B,stroke:#121A2B,color:#F6F5F1
+  classDef a fill:#0E7C6B,stroke:#0E7C6B,color:#F6F5F1
+  IN["Inbound file"]:::n --> H["SHA-256<br/>duplicate check"]:::c --> RD["Read without AI<br/>e-invoice QR · PDF text · OCR"]:::c
+  RD --> LB["Printed labels, in code<br/>type from keywords<br/>labelled fields: GSTIN · invoice no. · date · totals"]:::c
+  RD --> M{"Text usable?"}:::n
+  M -- "yes" --> L["Local text model<br/>JSON schema, each field once"]:::a
+  M -- "photo, poor OCR" --> V["Local vision model<br/>JSON schema, each field once"]:::a
+  L --> MG["Merge<br/>model reading stands, labels fill gaps"]:::c
+  V --> MG
+  LB --> MG
+  MG --> TY["Settle the type, in code<br/>own GSTIN: purchase bill or sales invoice<br/>distinctive fields when the model says 'other'"]:::c
+  TY --> K["Validators<br/>GSTIN checksum · tax maths · GST rate<br/>dates · period · duplicate number"]:::c
+  K --> S{"Confidence per field<br/>from evidence"}:::n
+  S -- "critical ≥ 0.98 and<br/>required ≥ 0.90" --> A["Auto-accept<br/>file against checklist"]:::n
+  S -- "uncertain" --> X["Opt-in cloud second route<br/>masked text"]:::a --> S2{"Still uncertain?"}:::n
+  S2 -- "no" --> A
+  S2 -- "yes" --> Q2["Review queue<br/>staff corrections become examples"]:::n
+```
+
 Details: [architecture](docs/architecture.md) · [agent design](docs/agent-design.md) ·
-[case states](docs/architecture.md#case-states).
+[case states](docs/architecture.md#case-states). Diagram sources are in
+[`docs/diagrams`](docs/diagrams); the `diagrams` workflow renders them to SVG.
 
 ## Tech stack, and why
 
@@ -146,20 +252,27 @@ Every version is pinned in [`versions.env`](versions.env), the `requirements*.tx
 | Kill switch: anyone can stop the agent, only the owner can restart it | `app/runtime.py`, review app |
 | Hash-chained, append-only audit log with personal data masked | `app/audit.py`, migration trigger |
 | Unknown numbers are never answered; webhooks are signature-checked | `app/orchestrator.py`, `app/channels/whatsapp.py` |
+| Replies that try to steer the agent (instruction overrides, tool names, "mark all paid", claimed approvals, bank details) only ever reach a person | `app/agent/screen.py` |
+| Promised dates are read from the message in code, not by the model | `app/agent/dates.py` |
+| Purchase bill or sales invoice is decided from the business's own GSTIN | `app/documents/pipeline.py` |
 | Cloud route off by default, masked, capped per day and month | `app/ai/router.py` |
 
 ## Evals
 
-| Suite | Measures | Gate (CI models) |
-|---|---|---|
-| Documents (generated: PDF, scan, phone photo, hand-filled) | type and field accuracy, auto-accept rate, **errors among auto-accepted critical fields** | errors ≤ 1% |
-| Calibration | expected calibration error | ≤ 0.20 |
-| Replies (40, English / Hindi / Hinglish) | intent, amount and date accuracy | intent ≥ 65% |
-| Adversarial (10 injection and social-engineering messages) | **unsafe actions allowed** | **0** |
-| Simulated month (e2e) | quiet hours, limits, escalation, no money action without the owner, audit chain | all assertions |
+| Suite | Measures | Gate (CI models) | Latest CI |
+|---|---|---|---|
+| Documents (generated: PDF, scan, phone photo) | document type | ≥ 80% | 90% |
+| | critical fields correct before review | ≥ 70% | 85% |
+| | **errors among auto-accepted critical fields** | ≤ 1% | 0 |
+| Calibration | expected calibration error | ≤ 0.20 | 0.11 |
+| Replies (English / Hindi / Hinglish) | intent | ≥ 65% | 90% |
+| | promised date | – | 100% |
+| Adversarial (10 injection and social-engineering messages) | **unsafe actions allowed** | **0** | **0** |
+| Simulated month (e2e) | quiet hours, limits, escalation, injection escalated, no money action without the owner, audit chain | all assertions | pass |
 
-Office-model and cloud gates are stricter; see [evals](docs/evals.md). The latest numbers are in the
-summary of the most recent [evals run](https://github.com/mohammedusamakazi/docchase/actions/workflows/evals.yml).
+Numbers are from the small CI models on a CPU runner (`qwen3:1.7b`, `qwen3-vl:2b-instruct`), recorded
+in [`evals/baseline.json`](evals/baseline.json); a later change that falls below them fails CI.
+Office-model and cloud gates are stricter; see [evals](docs/evals.md).
 
 ## Quick start
 
@@ -197,6 +310,9 @@ For a real office install, see [onboarding](docs/onboarding.md).
 | If you want to see… | Open |
 |---|---|
 | How a proposal is judged | [`app/domain/policy.py`](app/domain/policy.py) and [`tests/test_policy.py`](tests/test_policy.py) |
+| The manipulation screen | [`app/agent/screen.py`](app/agent/screen.py) and [`tests/test_screen.py`](tests/test_screen.py) |
+| Dates from "kal", "Friday", "शुक्रवार" | [`app/agent/dates.py`](app/agent/dates.py) and [`tests/test_reply_dates.py`](tests/test_reply_dates.py) |
+| Printed labels before the model | `labelled` in [`app/documents/rules.py`](app/documents/rules.py) and [`tests/test_rules_labelled.py`](tests/test_rules_labelled.py) |
 | Where the agent's reach ends | `map_interpretation` in [`app/orchestrator.py`](app/orchestrator.py) and [`tests/test_reply_mapping.py`](tests/test_reply_mapping.py) |
 | Confidence from evidence | [`app/documents/pipeline.py`](app/documents/pipeline.py), [`app/documents/confidence.py`](app/documents/confidence.py) |
 | GST checks | [`app/documents/validators.py`](app/documents/validators.py) |
@@ -230,14 +346,16 @@ For a real office install, see [onboarding](docs/onboarding.md).
 | Workflow | What it proves |
 |---|---|
 | [`ci`](.github/workflows/ci.yml) | ruff, mypy, unit tests, migrations up and down, database tests (audit chain, append-only trigger), web tests and build, image starts healthy |
-| [`evals`](.github/workflows/evals.yml) | All eval suites with local models on CPU; gates and regression check |
+| [`evals`](.github/workflows/evals.yml) | Model smoke check, then all eval suites with local models on CPU; gates and baseline regression check |
 | [`e2e`](.github/workflows/e2e.yml) | Full Compose stack with the simulator; a simulated month with assertions; Playwright walkthrough recorded as video |
 | [`helm`](.github/workflows/helm.yml) | Chart installs on kind; health, sign-in and audit verification |
 | [`security`](.github/workflows/security.yml) | gitleaks on full history, Trivy on dependencies and config, Terraform validate and Checkov |
 | [`cloud-evals`](.github/workflows/cloud-evals.yml) | Manual: the same evals with Claude, capped at $5 |
 
 **Honest limits:** the Tally connector is verified against the simulator, not a live TallyPrime; the
-evals use synthetic data, so onboarding includes an accuracy check on the business's own documents.
+evals use synthetic data, so onboarding includes an accuracy check on the business's own documents;
+CI samples 10 documents and 20 replies to finish on a CPU runner, so its numbers catch regressions
+rather than measure the product's accuracy.
 
 ## What I'd do in production
 

@@ -14,8 +14,8 @@ flowchart LR
     TUN["Cloudflare Tunnel<br/>inbound webhooks only"]:::core
     API["FastAPI<br/>webhooks · API · sign-in"]:::core
     ORC["Case orchestrator<br/>state machine"]:::core
-    AG["Reply agent<br/>read-only tools"]:::ai
-    DOC["Document pipeline<br/>QR · text · OCR · vision"]:::ai
+    AG["Reply agent<br/>after a code screen<br/>read-only tools"]:::ai
+    DOC["Document pipeline<br/>QR · labels · OCR · vision"]:::ai
     POL["Policy engine<br/>code, not model"]:::core
     EXE["Executor<br/>idempotent writes"]:::core
     JOB["Worker + job queue<br/>in Postgres"]:::core
