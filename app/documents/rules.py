@@ -17,6 +17,9 @@ _DATE = re.compile(
     r"\b(\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|\d{4}-\d{2}-\d{2}|\d{1,2}[ -][A-Za-z]{3,9}[ -]\d{4})\b"
 )
 _NUMBER = r"(?:Rs\.?|INR|₹)?\s*([\d,]+(?:\.\d{1,2})?)"
+# Between a label and its amount: a few non-digit characters on the same line, or the start of the
+# next line. PDF text layers often put a right-aligned amount on its own line after the label.
+_GAP = r"[^\d\n₹]{0,25}(?:\n[^\d\n₹]{0,10})?"
 _LABELS: dict[str, str] = {
     "total_amount": r"(?:grand\s+total|total\s+amount|amount\s+payable|invoice\s+total|"
     r"net\s+payable|total)",
@@ -58,7 +61,7 @@ def candidates(text: str) -> dict[str, set[str]]:
 
     for name, label in _LABELS.items():
         values = set()
-        for match in re.finditer(label + r"[^\d\n₹]{0,25}" + _NUMBER, text, flags=re.IGNORECASE):
+        for match in re.finditer(label + _GAP + _NUMBER, text, flags=re.IGNORECASE):
             amount = parse_amount(match.group(1))
             if amount is not None:
                 values.add(f"{amount:.2f}")
@@ -152,7 +155,7 @@ def labelled(text: str) -> dict[str, str]:
         for pattern in patterns:
             values = set()
             for match in re.finditer(
-                r"(?:" + pattern + r")[^\d\n₹]{0,25}" + _NUMBER, text, flags=re.IGNORECASE
+                r"(?:" + pattern + r")" + _GAP + _NUMBER, text, flags=re.IGNORECASE
             ):
                 if (amount := parse_amount(match.group(1))) is not None:
                     values.add(f"{amount:.2f}")

@@ -70,3 +70,12 @@ def test_receipt_labels() -> None:
 
 def test_ambiguous_label_is_skipped() -> None:
     assert "total_amount" not in labelled("Grand Total Rs 10.00\nGrand Total Rs 12.00")
+
+
+def test_amount_on_the_line_after_its_label() -> None:
+    fields = labelled(
+        "Sub Total\nRs 286,594.00\nIGST @ 12%\nRs 34,391.28\nGrand Total\nRs 320,985.00"
+    )
+    assert fields["taxable_value"] == "286594.00"
+    assert fields["igst"] == "34391.28"
+    assert fields["total_amount"] == "320985.00"

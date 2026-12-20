@@ -14,6 +14,7 @@ import difflib
 import hashlib
 from dataclasses import dataclass, field
 from datetime import date
+from decimal import Decimal
 
 from app.ai.providers import ModelError, ModelRequest
 from app.ai.router import ModelRouter
@@ -27,7 +28,7 @@ from app.documents.schemas import (
     FIELDS,
     DocType,
 )
-from app.documents.validators import CheckResult, normalise, run_checks
+from app.documents.validators import ROUNDING, CheckResult, normalise, parse_amount, run_checks
 
 CRITICAL_THRESHOLD = 0.98
 STANDARD_THRESHOLD = 0.90
@@ -140,6 +141,31 @@ _TYPE_SIGNATURES: tuple[tuple[DocType, frozenset[str]], ...] = (
 )
 
 
+INVOICE_AMOUNTS = ("taxable_value", "cgst", "sgst", "igst", "total_amount")
+
+
+def _adds_up(fields: dict[str, str]) -> bool:
+    """Taxable value plus taxes equals the total, within the rupee rounding invoices use."""
+    values = {n: parse_amount(fields[n]) for n in INVOICE_AMOUNTS if fields.get(n)}
+    taxable, total = values.get("taxable_value"), values.get("total_amount")
+    if taxable is None or total is None:
+        return False
+    taxes = sum((values.get(n) or Decimal("0") for n in ("cgst", "sgst", "igst")), Decimal("0"))
+    return abs(taxable + taxes - total) <= ROUNDING
+
+
+def _reconcile_amounts(model: dict[str, str], labels: dict[str, str]) -> dict[str, str]:
+    """Invoice amounts from the printed labels, when the model's do not add up and the labels do.
+
+    Both readings come from the same page; the one that passes the tax maths in code wins. The
+    result is still scored like any other reading, so it can still go to review.
+    """
+    if _adds_up(model):
+        return {}
+    printed = {n: labels[n] for n in INVOICE_AMOUNTS if n in labels}
+    return printed if _adds_up(printed) else {}
+
+
 def _type_from_fields(fields: dict[str, str]) -> DocType:
     best, best_count = DocType.OTHER, 0
     for doc_type, signature in _TYPE_SIGNATURES:
@@ -240,6 +266,9 @@ class DocumentPipeline:
             routes.append("rules")
         if doc_type is DocType.OTHER and rule_type:
             doc_type = DocType(rule_type)
+        reconciled = _reconcile_amounts(raw, rule_fields)
+        if reconciled:
+            raw = {k: v for k, v in raw.items() if k not in INVOICE_AMOUNTS} | reconciled
         for name, value in rule_fields.items():
             raw.setdefault(name, value)  # the model's reading stands; labels fill its gaps
 
@@ -253,6 +282,10 @@ class DocumentPipeline:
         doc_type, fields = self._resolve(doc_type, raw, ctx)
 
         extraction = self._score(doc_type, fields, read, ctx, qr, routes, second={})
+        if reconciled:
+            extraction.reasons.insert(
+                0, "amounts taken from the printed labels: the model's amounts did not add up"
+            )
         if (
             extraction.status == "needs_review"
             and self.router.cloud_available
