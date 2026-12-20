@@ -120,7 +120,10 @@ def main() -> int:
     baseline = json.loads(baseline_path.read_text()) if baseline_path.exists() else {}
     gates = {k: v for k, v in profile["gates"].items() if k.split(".")[0] in metrics}
     failures = check(
-        metrics, gates, baseline.get(args.profile, {}), float(config.get("max_regression", 0.02))
+        metrics,
+        gates,
+        baseline.get(args.profile, {}),
+        float(profile.get("max_regression", config.get("max_regression", 0.02))),
     )
     report = markdown(args.profile, metrics, failures, time.monotonic() - started)
 

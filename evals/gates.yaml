@@ -15,6 +15,9 @@ profiles:
     documents_per_supplier: 2
     replies_limit: 20
     request_timeout_seconds: 180
+    # One item in this small sample is 0.05 to 0.10, and CPU runs of the same code have differed by
+    # one reply. A tighter tolerance would fail on noise; the office profile keeps 0.02.
+    max_regression: 0.10
     gates:
       documents.doc_type_accuracy: {min: 0.80}
       documents.critical_field_accuracy: {min: 0.70}
