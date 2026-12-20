@@ -43,3 +43,18 @@ def test_fields_decide_the_type_when_the_model_says_other() -> None:
     )
     assert doc_type is DocType.EXPENSE_RECEIPT
     assert fields["total_amount"] == "1450.00"
+
+
+def test_a_receipt_with_a_stray_bill_field_stays_a_receipt() -> None:
+    doc_type, _ = DocumentPipeline._resolve(
+        DocType.OTHER,
+        {
+            "merchant_name": "Om Fuels",
+            "receipt_date": "2026-11-09",
+            "bill_number": "R-17",
+            "bill_date": "2026-11-09",
+            "total_amount": "1450.00",
+        },
+        DocumentContext(today=date(2026, 12, 2)),
+    )
+    assert doc_type is DocType.EXPENSE_RECEIPT

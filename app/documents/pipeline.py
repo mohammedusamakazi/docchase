@@ -109,22 +109,44 @@ def layout_key_for(doc_type: str, fields: dict[str, str]) -> str:
     return Extraction(DocType(doc_type), fields, {}, CheckResult(), [], "").layout_key
 
 
-# Fields that only one document type has: when the model says "other" but read these, the
-# fields decide. Checked in order; invoices last because receipts can show a GSTIN too.
+# Fields that only one document type has. When the model says "other", the type whose
+# distinctive fields were read most often wins; ties go to the earlier, more common type.
+# Generic fields (total, bill number, a bare date) are left out: every type can print them.
 _TYPE_SIGNATURES: tuple[tuple[DocType, frozenset[str]], ...] = (
-    (DocType.BANK_STATEMENT, frozenset({"period_from", "period_to", "opening_balance"})),
-    (DocType.RA_BILL, frozenset({"work_value", "retention", "bill_number"})),
-    (DocType.DELIVERY_CHALLAN, frozenset({"challan_number"})),
-    (DocType.EXPENSE_RECEIPT, frozenset({"merchant_name", "receipt_date"})),
-    (DocType.PURCHASE_BILL, frozenset({"invoice_number", "supplier_gstin", "buyer_gstin"})),
+    (
+        DocType.PURCHASE_BILL,
+        frozenset(
+            {
+                "invoice_number",
+                "supplier_gstin",
+                "seller_gstin",
+                "buyer_gstin",
+                "taxable_value",
+                "cgst",
+                "sgst",
+                "igst",
+            }
+        ),
+    ),
+    (
+        DocType.BANK_STATEMENT,
+        frozenset(
+            {"period_from", "period_to", "opening_balance", "closing_balance", "account_last4"}
+        ),
+    ),
+    (DocType.EXPENSE_RECEIPT, frozenset({"merchant_name", "receipt_date", "category"})),
+    (DocType.DELIVERY_CHALLAN, frozenset({"challan_number", "challan_date", "item_count"})),
+    (DocType.RA_BILL, frozenset({"work_value", "retention", "contractor_name"})),
 )
 
 
 def _type_from_fields(fields: dict[str, str]) -> DocType:
+    best, best_count = DocType.OTHER, 0
     for doc_type, signature in _TYPE_SIGNATURES:
-        if signature & fields.keys():
-            return doc_type
-    return DocType.OTHER
+        count = len(signature & fields.keys())
+        if count > best_count:
+            best, best_count = doc_type, count
+    return best
 
 
 class DocumentPipeline:
