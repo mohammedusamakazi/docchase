@@ -39,6 +39,8 @@ class Driver:
         self.sim = httpx.Client(base_url=sim, timeout=600)
         self.scenario = yaml.safe_load(scenario.read_text(encoding="utf-8"))
         self.played: set[tuple[str, int]] = set()
+        # Generated bills carry each client's own name and GSTIN, as real ones would.
+        self.parties = {c["phone"]: c for c in self.scenario["counterparties"]}
         response = self.app.post(
             "/api/auth/login", json={"username": username, "password": password}
         )
@@ -72,7 +74,14 @@ class Driver:
     def _reply(self, phone: str, reply: dict[str, Any]) -> None:
         files = None
         if document := reply.get("document"):
-            generated = make_document(document["type"], document["seed"], document["render"])
+            party = self.parties.get(phone, {})
+            generated = make_document(
+                document["type"],
+                document["seed"],
+                document["render"],
+                own_gstin=party.get("gstin"),
+                own_name=party.get("name", "Mehta Traders"),
+            )
             suffix = "pdf" if generated.media_type == "application/pdf" else "jpg"
             files = {"file": (f"{document['type']}.{suffix}", generated.data, generated.media_type)}
         self.sim.post(

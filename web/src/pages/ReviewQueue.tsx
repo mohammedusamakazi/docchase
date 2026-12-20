@@ -74,13 +74,11 @@ function ApprovalCard({ proposal: p, me, onDecide }: { proposal: Proposal; me: M
 
 export function DocumentCard({ doc, onSave }: { doc: DocumentRow; onSave: (f: Record<string, string>, accept: boolean) => void }) {
   const [fields, setFields] = useState<Record<string, string>>(doc.fields);
-  const isImage = doc.media_type.startsWith("image/");
   return (
     <div className="card doc">
       <div className="preview">
-        {isImage
-          ? <img src={`/api/documents/${doc.id}/file`} alt={doc.filename} />
-          : <iframe title={doc.filename} src={`/api/documents/${doc.id}/file`} />}
+        <img src={`/api/documents/${doc.id}/preview`} alt={doc.filename} />
+        <a href={`/api/documents/${doc.id}/file`} target="_blank" rel="noreferrer">Open the original</a>
       </div>
       <div className="fields">
         <div className="row"><strong className="grow">{doc.filename}</strong><span className="tag">{doc.doc_type.replaceAll("_", " ")}</span></div>

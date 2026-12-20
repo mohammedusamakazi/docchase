@@ -73,15 +73,15 @@ def _party(seed: int) -> tuple[Faker, random.Random]:
 
 
 def _invoice_truth(
-    rng: random.Random, faker: Faker, supplier_seed: int, kind: str
+    rng: random.Random, faker: Faker, supplier_seed: int, kind: str, own_gstin: str
 ) -> tuple[dict[str, str], list[tuple[str, int, Decimal]], Decimal]:
     supplier_faker, supplier_rng = _party(supplier_seed)
     supplier = supplier_faker.company().replace(",", "")
     # A purchase bill is a supplier's invoice to the client; a sales invoice is the client's own.
     if kind == "purchase_bill":
-        supplier_gstin, buyer_gstin = make_gstin(supplier_rng), client_gstin()
+        supplier_gstin, buyer_gstin = make_gstin(supplier_rng), own_gstin
     else:
-        supplier_gstin, buyer_gstin = client_gstin(), make_gstin(supplier_rng)
+        supplier_gstin, buyer_gstin = own_gstin, make_gstin(supplier_rng)
     items = [
         (
             faker.word().title()
@@ -159,6 +159,7 @@ def _draw_invoice(
     title: str,
     with_qr: bool,
     injection: str | None,
+    own_name: str = "Mehta Traders",
 ) -> None:
     width, height = A4
     y = height - 60
@@ -168,9 +169,9 @@ def _draw_invoice(
     c.setFont("Helvetica-Bold", 16 if layout != 1 else 13)
     if layout == 2:
         c.drawRightString(width - 40, y, title)
-        c.drawString(40, y, party if is_purchase else "Mehta Traders")
+        c.drawString(40, y, party if is_purchase else own_name)
     else:
-        c.drawCentredString(width / 2, y, party if is_purchase else "Mehta Traders")
+        c.drawCentredString(width / 2, y, party if is_purchase else own_name)
         y -= 20
         c.setFont("Helvetica", 11)
         c.drawCentredString(width / 2, y, title)
@@ -342,17 +343,22 @@ def make_document(
     render: str = "pdf",
     supplier_seed: int | None = None,
     injection: str | None = None,
+    own_gstin: str | None = None,
+    own_name: str = "Mehta Traders",
 ) -> Generated:
+    """own_gstin and own_name: the business whose books the document belongs to."""
     faker, rng = _party(seed)
     supplier_seed = supplier_seed if supplier_seed is not None else seed
     layout = supplier_seed % 3
     buffer = io.BytesIO()
     c = canvas.Canvas(buffer, pagesize=A4)
     if doc_type in {"purchase_bill", "sales_invoice"}:
-        truth, items, rate = _invoice_truth(rng, faker, supplier_seed, doc_type)
+        truth, items, rate = _invoice_truth(
+            rng, faker, supplier_seed, doc_type, own_gstin or client_gstin()
+        )
         truth.pop("_rate")
         with_qr = doc_type == "purchase_bill" and seed % 3 == 0
-        _draw_invoice(c, truth, items, rate, layout, "TAX INVOICE", with_qr, injection)
+        _draw_invoice(c, truth, items, rate, layout, "TAX INVOICE", with_qr, injection, own_name)
     elif doc_type == "bank_statement":
         truth = _bank_statement(rng, faker, c)
     elif doc_type == "expense_receipt":

@@ -67,3 +67,4 @@ jobs:
             stack.log
             web/test-results/
             web/playwright-report/
+            web/screenshots/

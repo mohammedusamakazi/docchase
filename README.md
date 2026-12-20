@@ -14,6 +14,11 @@ It runs on the business's own machine with **local AI models by default**, and e
 policy engine written in code. Nothing reaches a client or the books unless the rules, and where needed
 a person, allow it.
 
+![DocChase after a simulated month: a client's WhatsApp replies, a manipulation attempt escalated, a payment waiting for the owner, autonomy per action, hours saved and a verified audit chain](docs/images/demo.gif)
+
+<sub>Captured by the e2e workflow after a simulated month, small local models on a CPU runner
+([how it is made](scripts/demo_gif.py)).</sub>
+
 ```mermaid
 flowchart LR
   classDef ext fill:#F6F5F1,stroke:#121A2B,color:#121A2B
@@ -369,6 +374,7 @@ with automatic rollback. Details and order: [production](docs/production.md).
 ```
 app/          API, orchestrator, policy engine, executor, document pipeline, reply agent, connectors
 web/          React review app (PWA) and Playwright walkthrough
+scripts/      demo GIF from the walkthrough screenshots
 evals/        document generator, datasets, suites, gates
 simulator/    fake WhatsApp Cloud API and TallyPrime, phone page, simulated month
 config/       industry presets and message templates

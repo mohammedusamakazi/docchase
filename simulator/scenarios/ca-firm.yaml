@@ -3,7 +3,7 @@ business: Sharma & Associates
 period: "2026-11"
 counterparties:
   - {name: Shree Steels, ledger_name: Shree Steels, kind: client, phone: "+919800000001", language: en,
-     gstin: 27AAPFS1234K1Z1}
+     gstin: 27AAPFS1234K1ZW}
   - {name: Lakshmi Textiles, ledger_name: Lakshmi Textiles, kind: client, phone: "+919800000002", language: hinglish}
   - {name: Ganesh Hardware, ledger_name: Ganesh Hardware, kind: client, phone: "+919800000003", language: hi}
   - {name: Nair Opticals, ledger_name: Nair Opticals, kind: client, phone: "+919800000004", language: en}
