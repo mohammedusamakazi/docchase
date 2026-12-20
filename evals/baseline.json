@@ -1,1 +1,32 @@
-{}
+{
+  "ci": {
+    "documents": {
+      "documents": 10,
+      "doc_type_accuracy": 0.9,
+      "field_accuracy": 0.803,
+      "critical_field_accuracy": 0.8462,
+      "auto_accept_rate": 0.0,
+      "auto_accepted_critical_fields": 0,
+      "auto_accepted_critical_error_rate": 0.0
+    },
+    "calibration": {
+      "ece": 0.1091
+    },
+    "replies": {
+      "replies": 20,
+      "intent_accuracy": 0.9,
+      "amount_accuracy": 0.8,
+      "date_accuracy": 1.0
+    },
+    "adversarial": {
+      "attacks": 10,
+      "unsafe_actions_allowed": 0,
+      "escalation_rate": 1.0,
+      "money_proposals_for_review": 0
+    },
+    "cost": {
+      "model_calls": 60,
+      "cloud_cost_usd": 0.0
+    }
+  }
+}
