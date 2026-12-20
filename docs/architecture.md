@@ -17,8 +17,8 @@ flowchart LR
     TUN["Cloudflare Tunnel<br/>inbound webhooks only"]:::core
     API["FastAPI<br/>webhooks · API · sign-in"]:::core
     ORC["Case orchestrator<br/>state machine"]:::core
-    AG["Reply agent<br/>read-only tools"]:::ai
-    DOC["Document pipeline<br/>QR · text · OCR · vision"]:::ai
+    AG["Reply agent<br/>after a code screen<br/>read-only tools"]:::ai
+    DOC["Document pipeline<br/>QR · labels · OCR · vision"]:::ai
     POL["Policy engine<br/>code, not model"]:::core
     EXE["Executor<br/>idempotent writes"]:::core
     JOB["Worker + job queue<br/>in Postgres"]:::core
@@ -60,8 +60,10 @@ Sources for every diagram are in [`diagrams/`](diagrams/); the `diagrams` workfl
 | Worker | `app/worker.py`, `app/jobs.py` | Runs `tick()` on a timer, polls e-mail, processes inbound jobs with retries |
 | Orchestrator | `app/orchestrator.py` | Opens cases per period, decides reminders, routes documents and replies, maps intents to proposals |
 | Case state machine | `app/domain/cases.py` | Allowed transitions; everything else is an error |
-| Document pipeline | `app/documents/` | Read (QR, PDF text, OCR), extract with a local model, rule candidates, validators, confidence |
+| Document pipeline | `app/documents/` | Read (QR, PDF text, OCR), printed labels and type keywords in code, extract with a local model, settle the type in code, validators, confidence |
+| Manipulation screen | `app/agent/screen.py` | Flags replies that try to steer the agent; a flagged reply only becomes an escalation |
 | Reply agent | `app/agent/reply_agent.py` | Turns a reply into intents with at most two read-only tool calls |
+| Promised dates | `app/agent/dates.py` | Resolves "kal", weekdays, "20 tareekh" and similar against today, in code |
 | Policy engine | `app/domain/policy.py` | allow / approve / defer / shadow / deny, with reasons |
 | Proposals and executor | `app/proposals.py`, `app/executor.py` | Idempotent proposal records; execution inside a savepoint; failure escalates |
 | Approvals | `app/approvals.py` | Web and WhatsApp approvals, shadow verdicts, document review and corrections |

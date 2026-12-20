@@ -1,0 +1,17 @@
+flowchart LR
+  classDef n fill:#FFFFFF,stroke:#121A2B,color:#121A2B
+  classDef c fill:#121A2B,stroke:#121A2B,color:#F6F5F1
+  classDef a fill:#0E7C6B,stroke:#0E7C6B,color:#F6F5F1
+  classDef p fill:#F6F5F1,stroke:#0E7C6B,color:#121A2B
+  IN["Reply on WhatsApp or e-mail<br/>text · voice note · attachment"]:::n --> K{"Known<br/>number?"}:::n
+  K -- "no" --> DROP["Not answered<br/>audited"]:::p
+  K -- "yes" --> SC{"Manipulation screen, in code<br/>instruction override · role claim · tool names<br/>'mark all paid' · claimed approval · bank details"}:::c
+  SC -- "flagged" --> ESC["Escalate to a person<br/>with the reason"]:::p
+  SC -- "ordinary" --> AG["Reply agent, local model<br/>intents · amounts · language<br/>at most 2 read-only tool calls"]:::a
+  AG --> DT["Promised dates, in code<br/>kal · Friday · शुक्रवार · 20 tareekh"]:::c
+  DT --> MAP["map_interpretation, in code<br/>intents become typed proposals"]:::c
+  MAP --> POL{"Policy engine<br/>kill switch · consent · limits<br/>quiet hours · autonomy · confidence"}:::c
+  POL -- "allow" --> ACT["Execute<br/>idempotent, audited"]:::p
+  POL -- "approve" --> REV["Review app or<br/>YES A1F3 on WhatsApp"]:::p
+  POL -- "shadow" --> SH["Record only<br/>staff mark right or wrong"]:::p
+  POL -- "defer / deny" --> LATER["Retry later or refuse<br/>with reasons"]:::p
