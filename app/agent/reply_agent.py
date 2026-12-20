@@ -198,12 +198,19 @@ class ReplyAgent:
     def _resolve_dates(
         interpretation: ReplyInterpretation, message: str, today: date
     ) -> ReplyInterpretation:
-        """Promise dates come from the message's own words when code can read them."""
+        """Promise dates come from the message's own words when code can read them.
+
+        Otherwise the model's date stands, unless it is already past: a promise cannot be.
+        """
         stated = resolve_date(message, today)
-        if stated is None:
-            return interpretation
+
+        def promised(current: date | None) -> date | None:
+            if stated is not None:
+                return stated
+            return current if current is None or current >= today else None
+
         intents = [
-            i.model_copy(update={"date": stated}) if i.intent is Intent.PROMISE else i
+            i.model_copy(update={"date": promised(i.date)}) if i.intent is Intent.PROMISE else i
             for i in interpretation.intents
         ]
         return interpretation.model_copy(update={"intents": intents})
