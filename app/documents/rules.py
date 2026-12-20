@@ -133,6 +133,30 @@ def classify(text: str) -> str | None:
     return None
 
 
+_TITLE = re.compile(
+    r"^(?:tax\s+)?(?:invoice|bill(?:\s+of\s+supply)?)$|^(?:original|duplicate)(?:\s+copy)?$", re.I
+)
+_NAME = re.compile(r"^[A-Za-z][A-Za-z&.,'()\- ]{1,59}$")
+_SELLER_GSTIN_LINE = re.compile(r"^\s*gstin\b", re.I)
+
+
+def header_name(text: str) -> str | None:
+    """The seller's name: an invoice prints it unlabelled at the top, just above its own GSTIN.
+
+    Only the few lines above the first seller GSTIN line are looked at, skipping titles such as
+    "TAX INVOICE"; anything with digits or a colon is not a name.
+    """
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    for index, line in enumerate(lines[:12]):
+        if _SELLER_GSTIN_LINE.match(line):
+            for above in reversed(lines[max(0, index - 3) : index]):
+                if _TITLE.match(above):
+                    continue
+                return above if _NAME.match(above) else None
+            return None
+    return None
+
+
 def labelled(text: str) -> dict[str, str]:
     """Fields printed next to an unambiguous label. A label with two different values is skipped."""
     out: dict[str, str] = {}
@@ -163,6 +187,9 @@ def labelled(text: str) -> dict[str, str]:
                 if (value := unique(values)) is not None:
                     out[name] = value
                 break
+
+    if (seller := header_name(text)) is not None:
+        out["supplier_name"] = seller
 
     found = candidates(text)
     for name in (
