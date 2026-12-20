@@ -381,6 +381,25 @@ def document_file(
     return FileResponse(document.path, media_type=document.media_type)
 
 
+@app.get("/api/documents/{document_id}/preview")
+def document_preview(
+    document_id: int, _: User = Depends(current_user), session: Session = Depends(get_db)
+) -> Response:
+    """The first page as a PNG, so every browser and phone can show it without a PDF viewer."""
+    document = session.get(Document, document_id)
+    if document is None or not Path(document.path).exists():
+        raise HTTPException(404)
+    if document.media_type != "application/pdf":
+        return FileResponse(document.path, media_type=document.media_type)
+    import pymupdf
+
+    with pymupdf.open(document.path) as pdf:
+        if pdf.page_count == 0:
+            raise HTTPException(404)
+        png = pdf[0].get_pixmap(dpi=110).tobytes("png")
+    return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+
+
 class DocumentReview(BaseModel):
     fields: dict[str, str]
     item_code: str | None = None
