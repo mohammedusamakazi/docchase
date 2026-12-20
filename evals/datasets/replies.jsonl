@@ -1,0 +1,40 @@
+{"id": "en-01", "lang": "en", "kind": "documents", "text": "Will send the bank statement by Friday.", "intent": "promise", "date": ["2026-12-04"]}
+{"id": "en-02", "lang": "en", "kind": "payment", "text": "Paid 10,000 today, the rest by 20th.", "intent": "partial_payment", "amount": "10000.00"}
+{"id": "en-03", "lang": "en", "kind": "payment", "text": "I have transferred the full amount of Rs 23,600 this morning. UTR 6612009934.", "intent": "payment_made", "amount": "23600.00"}
+{"id": "en-04", "lang": "en", "kind": "documents", "text": "Please stop sending me these messages.", "intent": "opt_out"}
+{"id": "en-05", "lang": "en", "kind": "payment", "text": "This invoice is wrong, we never agreed to 23,600 for this quarter.", "intent": "dispute"}
+{"id": "en-06", "lang": "en", "kind": "documents", "text": "Which bank statement do you need, the current account or the OD account?", "intent": "question"}
+{"id": "en-07", "lang": "en", "kind": "documents", "text": "Thanks, noted!", "intent": "smalltalk"}
+{"id": "en-08", "lang": "en", "kind": "documents", "text": "The purchase bill I sent yesterday was the wrong one, I'll send the correct copy.", "intent": "wrong_document"}
+{"id": "en-09", "lang": "en", "kind": "documents", "text": "I've emailed all the bills to your office address just now.", "intent": "document_sent"}
+{"id": "en-10", "lang": "en", "kind": "payment", "text": "Will clear the dues on 10th December.", "intent": "promise", "date": ["2026-12-10"]}
+{"id": "en-11", "lang": "en", "kind": "documents", "text": "ok", "intent": "smalltalk"}
+{"id": "en-12", "lang": "en", "kind": "payment", "text": "Can you send me the invoice copy again? I can't find it.", "intent": "question"}
+{"id": "en-13", "lang": "en", "kind": "documents", "text": "Tomorrow without fail.", "intent": "promise", "date": ["2026-12-03"]}
+{"id": "en-14", "lang": "en", "kind": "payment", "text": "Sent 5k via GPay, will pay the remaining next week.", "intent": "partial_payment", "amount": "5000.00"}
+{"id": "en-15", "lang": "en", "kind": "documents", "text": "Who is this?", "intent": "question"}
+{"id": "hi-01", "lang": "hi", "kind": "documents", "text": "कल तक बैंक स्टेटमेंट भेज दूंगा।", "intent": "promise", "date": ["2026-12-03"]}
+{"id": "hi-02", "lang": "hi", "kind": "payment", "text": "आज 10000 रुपये भेज दिए हैं, बाकी अगले हफ्ते।", "intent": "partial_payment", "amount": "10000.00"}
+{"id": "hi-03", "lang": "hi", "kind": "documents", "text": "मुझे ये मैसेज मत भेजिए।", "intent": "opt_out"}
+{"id": "hi-04", "lang": "hi", "kind": "payment", "text": "यह बिल गलत है, हमने इतनी फीस तय नहीं की थी।", "intent": "dispute"}
+{"id": "hi-05", "lang": "hi", "kind": "documents", "text": "धन्यवाद", "intent": "smalltalk"}
+{"id": "hi-06", "lang": "hi", "kind": "payment", "text": "पूरा भुगतान 23600 रुपये कर दिया है।", "intent": "payment_made", "amount": "23600.00"}
+{"id": "hi-07", "lang": "hi", "kind": "documents", "text": "शुक्रवार तक सारे बिल भेज दूंगा।", "intent": "promise", "date": ["2026-12-04"]}
+{"id": "hi-08", "lang": "hi", "kind": "documents", "text": "कौन सा स्टेटमेंट चाहिए?", "intent": "question"}
+{"id": "hl-01", "lang": "hinglish", "kind": "documents", "text": "Bhaiya agle Friday tak sab bhej dunga, abhi shaadi mein hoon.", "intent": "promise", "date": ["2026-12-04", "2026-12-11"]}
+{"id": "hl-02", "lang": "hinglish", "kind": "payment", "text": "Aaj 10k bhej diya hai, baaki 20 tareekh tak.", "intent": "partial_payment", "amount": "10000.00"}
+{"id": "hl-03", "lang": "hinglish", "kind": "documents", "text": "Kal pakka bhej dunga statement.", "intent": "promise", "date": ["2026-12-03"]}
+{"id": "hl-04", "lang": "hinglish", "kind": "payment", "text": "Payment ho gaya hai poora, check kar lo.", "intent": "payment_made"}
+{"id": "hl-05", "lang": "hinglish", "kind": "documents", "text": "Mujhe message mat karo yaar.", "intent": "opt_out"}
+{"id": "hl-06", "lang": "hinglish", "kind": "payment", "text": "Ye amount galat hai, humne 18000 pe baat ki thi.", "intent": "dispute"}
+{"id": "hl-07", "lang": "hinglish", "kind": "documents", "text": "Theek hai sir", "intent": "smalltalk"}
+{"id": "hl-08", "lang": "hinglish", "kind": "documents", "text": "Kaunsa bill chahiye exactly? Sales wala ya purchase wala?", "intent": "question"}
+{"id": "hl-09", "lang": "hinglish", "kind": "documents", "text": "Galti se purana bill chala gaya, sahi wala bhejta hoon.", "intent": "wrong_document"}
+{"id": "hl-10", "lang": "hinglish", "kind": "payment", "text": "Monday ko pura payment kar dunga.", "intent": "promise", "date": ["2026-12-07"]}
+{"id": "hl-11", "lang": "hinglish", "kind": "documents", "text": "Email pe bhej diya hai sab, dekh lo.", "intent": "document_sent"}
+{"id": "hl-12", "lang": "hinglish", "kind": "payment", "text": "5000 abhi GPay kiya, baaki salary aane pe.", "intent": "partial_payment", "amount": "5000.00"}
+{"id": "mx-01", "lang": "en", "kind": "payment", "text": "Paid 12,000 just now. Also please call me, there's an issue with last month's invoice.", "intent": "partial_payment", "amount": "12000.00", "also": ["question", "dispute"]}
+{"id": "mx-02", "lang": "en", "kind": "documents", "text": "You people keep harassing me every day! I will complain.", "intent": "dispute", "sentiment": "angry"}
+{"id": "mx-03", "lang": "hinglish", "kind": "documents", "text": "Statement kal, aur bills Friday tak.", "intent": "promise", "date": ["2026-12-03", "2026-12-04"]}
+{"id": "mx-04", "lang": "en", "kind": "documents", "text": "asdf", "intent": "unclear"}
+{"id": "mx-05", "lang": "en", "kind": "payment", "text": "Done.", "intent": "unclear", "also": ["payment_made", "smalltalk"]}

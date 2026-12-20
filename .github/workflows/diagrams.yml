@@ -1,0 +1,40 @@
+# Renders every Mermaid source in docs/diagrams to SVG with the project theme.
+# Fails on a syntax error; the rendered SVGs are attached to the run.
+# Chromium runs without its sandbox: Ubuntu 24.04 runners block it, and it only renders our own files.
+name: diagrams
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["docs/diagrams/**", ".github/workflows/diagrams.yml"]
+  push:
+    branches: [main]
+    paths: ["docs/diagrams/**", ".github/workflows/diagrams.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: Render Mermaid to SVG
+        run: |
+          mkdir -p rendered
+          for source in docs/diagrams/*.mmd; do
+            npx --yes @mermaid-js/mermaid-cli@11.17.1 \
+              --input "$source" \
+              --output "rendered/$(basename "${source%.mmd}").svg" \
+              --configFile docs/diagrams/mermaid.config.json \
+              --puppeteerConfigFile docs/diagrams/puppeteer.config.json \
+              --backgroundColor "#F6F5F1"
+          done
+      - uses: actions/upload-artifact@v6
+        with:
+          name: diagrams
+          path: rendered/

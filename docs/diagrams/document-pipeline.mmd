@@ -1,0 +1,15 @@
+flowchart LR
+  classDef n fill:#FFFFFF,stroke:#121A2B,color:#121A2B
+  classDef a fill:#0E7C6B,stroke:#0E7C6B,color:#F6F5F1
+  IN["Inbound file"]:::n --> H["SHA-256<br/>duplicate check"]:::n --> R{"What can be<br/>read without AI?"}:::n
+  R -- "e-invoice QR" --> Q["Structured fields<br/>no model"]:::n
+  R -- "PDF text layer / good OCR" --> L["Local text model<br/>JSON schema"]:::a
+  R -- "photo, poor OCR" --> V["Local vision model<br/>JSON schema"]:::a
+  Q --> K["Rule candidates + validators<br/>GSTIN checksum · tax maths · GST rate<br/>dates · period · duplicate number"]:::n
+  L --> K
+  V --> K
+  K --> S{"Confidence per field<br/>from evidence"}:::n
+  S -- "critical ≥ 0.98 and<br/>required ≥ 0.90" --> A["Auto-accept<br/>file against checklist"]:::n
+  S -- "uncertain" --> X["Opt-in cloud second route<br/>masked text"]:::a --> S2{"Still uncertain?"}:::n
+  S2 -- "no" --> A
+  S2 -- "yes" --> Q2["Review queue<br/>staff corrections become examples"]:::n

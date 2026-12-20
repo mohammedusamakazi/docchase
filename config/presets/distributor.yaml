@@ -1,0 +1,32 @@
+# A wholesale distributor chasing overdue customer payments and supplier bills.
+name: distributor
+business_name: Mehta Traders
+languages: [en, hi, hinglish]
+tone: polite
+checklists:
+  - counterparty_kind: supplier
+    due_day: 5
+    items:
+      - {code: supplier_bills, label: "tax invoices for last month's deliveries", doc_types: [purchase_bill]}
+      - {code: delivery_challans, label: "signed delivery challans", doc_types: [delivery_challan], required: false}
+chase_payments: true
+payment_link_template: "upi://pay?pa=mehtatraders@upi&am={amount}&tn={reference}"
+cadence:
+  first_reminder_days_before_due: 3
+  repeat_every_days: 4
+  max_reminders: 3
+  max_per_counterparty_per_week: 2
+  max_outbound_per_day: 300
+  quiet_hours: [21, 9]
+ledger:
+  purchase_ledger: "Purchase - Trading Goods"
+  draft_vouchers_for: [purchase_bill]
+autonomy: {}
+money_approval_role: owner
+minutes_saved:
+  send_template_reminder: 3
+  file_document: 3
+  record_promise: 2
+  post_voucher: 6
+  record_payment: 3
+  document_read: 4

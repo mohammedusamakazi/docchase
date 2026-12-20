@@ -1,0 +1,40 @@
+# A chartered accountancy / bookkeeping firm collecting monthly documents from its clients
+# and following up on its own fees.
+name: ca-firm
+business_name: Sharma & Associates
+languages: [en, hi, hinglish]
+tone: polite
+checklists:
+  - counterparty_kind: client
+    due_day: 7          # documents for a month are due on the 7th of the next month
+    items:
+      - {code: bank_statement, label: "bank statement", doc_types: [bank_statement]}
+      - {code: purchase_bills, label: "purchase bills", doc_types: [purchase_bill]}
+      - {code: sales_register, label: "sales invoices", doc_types: [sales_invoice]}
+      - {code: expense_receipts, label: "expense receipts", doc_types: [expense_receipt], required: false}
+chase_payments: true
+payment_link_template: "upi://pay?pa=sharmaassociates@upi&am={amount}&tn={reference}"
+cadence:
+  first_reminder_days_before_due: 5
+  repeat_every_days: 3
+  max_reminders: 4
+  max_per_counterparty_per_week: 2
+  max_outbound_per_day: 200
+  quiet_hours: [20, 9]
+ledger:
+  purchase_ledger: "Purchase Accounts"
+  cgst_ledger: "Input CGST"
+  sgst_ledger: "Input SGST"
+  igst_ledger: "Input IGST"
+  draft_vouchers_for: [purchase_bill]
+# Every business starts in shadow mode (0). The owner raises levels from measured agreement.
+autonomy: {}
+money_approval_role: owner
+minutes_saved:            # measured during onboarding by timing the manual work
+  send_template_reminder: 4
+  file_document: 3
+  record_promise: 2
+  schedule_followup: 1
+  post_voucher: 6
+  record_payment: 3
+  document_read: 4

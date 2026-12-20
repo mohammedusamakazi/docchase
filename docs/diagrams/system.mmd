@@ -1,0 +1,46 @@
+flowchart LR
+  classDef ext fill:#F6F5F1,stroke:#121A2B,color:#121A2B
+  classDef core fill:#121A2B,stroke:#121A2B,color:#F6F5F1
+  classDef ai fill:#0E7C6B,stroke:#0E7C6B,color:#F6F5F1
+  classDef store fill:#FFFFFF,stroke:#0E7C6B,color:#121A2B
+
+  subgraph Outside["Outside the office"]
+    WA["WhatsApp Business<br/>Cloud API"]:::ext
+    EM["Email<br/>IMAP / SMTP"]:::ext
+    CC["Optional: Claude through the<br/>business's own cloud account"]:::ext
+  end
+
+  subgraph Box["The business's own machine · Docker Compose"]
+    TUN["Cloudflare Tunnel<br/>inbound webhooks only"]:::core
+    API["FastAPI<br/>webhooks · API · sign-in"]:::core
+    ORC["Case orchestrator<br/>state machine"]:::core
+    AG["Reply agent<br/>read-only tools"]:::ai
+    DOC["Document pipeline<br/>QR · text · OCR · vision"]:::ai
+    POL["Policy engine<br/>code, not model"]:::core
+    EXE["Executor<br/>idempotent writes"]:::core
+    JOB["Worker + job queue<br/>in Postgres"]:::core
+    LLM["Ollama<br/>local models"]:::ai
+    DB[("PostgreSQL<br/>cases · proposals · audit chain")]:::store
+    UI["Review app (PWA)<br/>approvals · shadow verdicts"]:::core
+    CON["Connectors<br/>Tally · Excel"]:::core
+  end
+
+  TALLY["TallyPrime"]:::ext
+  STAFF["Owner and staff<br/>phone or PC"]:::ext
+
+  WA <--> TUN --> API
+  EM <--> JOB
+  API --> JOB --> ORC
+  ORC --> DOC --> LLM
+  ORC --> AG --> LLM
+  DOC -. opt-in, masked .-> CC
+  AG -. opt-in, masked .-> CC
+  ORC -- typed proposals --> POL
+  POL -- allowed --> EXE
+  POL -- needs a person --> UI
+  UI -- approve / reject --> EXE
+  EXE --> CON --> TALLY
+  EXE --> WA
+  ORC --> DB
+  EXE --> DB
+  STAFF --> UI

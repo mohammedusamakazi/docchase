@@ -1,0 +1,17 @@
+#!/bin/bash
+# First boot: install Docker, fetch the pinned release and its .env from SSM, run the installer.
+set -euo pipefail
+apt-get update
+apt-get install -y ca-certificates curl git
+snap install aws-cli --classic
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu noble stable" > /etc/apt/sources.list.d/docker.list
+apt-get update
+apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+git clone --depth 1 --branch "${repo_ref}" "${repo_url}" /opt/docchase
+cd /opt/docchase
+aws ssm get-parameter --region "${region}" --name "${env_ssm_parameter}" --with-decryption \
+  --query Parameter.Value --output text > .env
+chmod 600 .env
+./deploy/installer/install.sh

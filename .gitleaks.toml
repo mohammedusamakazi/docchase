@@ -1,0 +1,8 @@
+# Default gitleaks rules, plus throwaway values that only ever existed inside CI test containers.
+# They protect nothing: each CI run starts a fresh, empty database that is deleted afterwards.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Throwaway CI-only test values (no real system uses them)"
+regexes = ['''ci-secret-0123456789''', '''ci-session-secret-0123456789''']

@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv*/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+
+# Node
+web/node_modules/
+web/dist/
+web/test-results/
+web/playwright-report/
+
+# Generated eval data and run output (rebuilt from seeds in CI)
+evals/out/
+data/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+
+# Local secrets and editor noise
+.env
+*.local.env
+.DS_Store
+.idea/
+.vscode/

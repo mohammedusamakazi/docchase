@@ -1,0 +1,73 @@
+# Runs the eval suites with small local models on the CPU runner and enforces the gates in
+# evals/gates.yaml. Models are cached between runs. Results go to the job summary.
+name: evals
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: ["app/**", "evals/**", "config/**", ".github/workflows/evals.yml"]
+  workflow_dispatch:
+    inputs:
+      update_baseline:
+        description: "Write this run's metrics to evals/baseline.json (as an artifact)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      DOCCHASE_OLLAMA_URL: http://localhost:11434
+      DOCCHASE_SESSION_SECRET: ci-session-secret-0123456789
+    steps:
+      - uses: actions/checkout@v6
+      - name: Read versions
+        run: grep -E '^[A-Z_]+=' versions.env >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12.16"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr
+          pip install -r requirements-dev.txt
+      - name: Restore model cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.ollama-models
+          key: ollama-${{ env.OLLAMA_IMAGE }}-${{ env.CI_TEXT_MODEL }}-${{ env.CI_VISION_MODEL }}
+      - name: Start Ollama and pull models
+        run: |
+          mkdir -p ~/.ollama-models
+          docker run -d --name ollama -p 11434:11434 -v ~/.ollama-models:/root/.ollama "$OLLAMA_IMAGE"
+          for i in $(seq 30); do curl -fsS localhost:11434/api/version && break; sleep 2; done
+          docker exec ollama ollama pull "$CI_TEXT_MODEL"
+          docker exec ollama ollama pull "$CI_VISION_MODEL"
+          sudo chown -R "$USER" ~/.ollama-models
+      - name: Model smoke check
+        # One small structured call per model, printed raw, so a model that cannot follow
+        # the JSON format shows up here in seconds instead of as low scores an hour later.
+        run: |
+          for m in "$CI_TEXT_MODEL" "$CI_VISION_MODEL"; do
+            echo "== $m"
+            curl -sS localhost:11434/api/chat -d "{\"model\":\"$m\",\"stream\":false,\"think\":false,\"options\":{\"temperature\":0,\"num_predict\":200},\"format\":{\"type\":\"object\",\"properties\":{\"intent\":{\"type\":\"string\",\"enum\":[\"promise\",\"payment_made\",\"unclear\"]}},\"required\":[\"intent\"]},\"messages\":[{\"role\":\"user\",\"content\":\"Classify: I will pay on Friday\"}]}" \
+              | tee /tmp/smoke.json | jq '{content: .message.content, thinking: (.message.thinking // "" | .[0:200]), eval_count, done_reason, error}'
+            jq -e '.message.content | fromjson | .intent' /tmp/smoke.json \
+              || { echo "::error::$m did not return the requested JSON"; exit 1; }
+          done
+      - name: Run evals
+        run: |
+          python -m evals.run --profile ci ${{ inputs.update_baseline && '--update-baseline' || '' }}
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: eval-results
+          path: |
+            evals/out/
+            evals/baseline.json

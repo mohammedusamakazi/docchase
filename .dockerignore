@@ -1,0 +1,12 @@
+.git
+**/__pycache__
+**/node_modules
+web/dist
+data
+evals/out
+deploy
+docs
+tests
+.github
+*.env
+!versions.env

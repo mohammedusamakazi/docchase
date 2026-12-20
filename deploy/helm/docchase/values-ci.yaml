@@ -1,0 +1,13 @@
+# kind cluster in CI: small models, demo mode, no persistence size worries.
+image: {pullPolicy: Never}
+demoMode: true
+ollama:
+  enabled: false
+postgres:
+  storage: 1Gi
+documents:
+  storage: 1Gi
+app:
+  resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {memory: 1Gi}}
+worker:
+  resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {memory: 1Gi}}
