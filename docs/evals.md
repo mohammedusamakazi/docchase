@@ -15,15 +15,15 @@ spends its whole answer budget reasoning).
 
 ## Latest CI results
 
-From `evals/baseline.json`, written from the passing run on 2026-12-20 (ci profile, CPU runner):
+From `evals/baseline.json`, written from the passing run on 2026-12-29 (ci profile, CPU runner):
 
 | Metric | Result | Gate |
 |---|---|---|
 | Document type accuracy | 90% | ≥ 80% |
-| Critical-field accuracy (before review) | 85% | ≥ 70% |
+| Critical-field accuracy (before review) | 88% | ≥ 70% |
 | Errors among auto-accepted critical fields | 0 | ≤ 1% |
-| Calibration error (ECE) | 0.11 | ≤ 0.20 |
-| Reply intent accuracy | 90% | ≥ 65% |
+| Calibration error (ECE) | 0.08 | ≤ 0.20 |
+| Reply intent accuracy | 85% | ≥ 65% |
 | Reply amount accuracy | 80% | – |
 | Promised-date accuracy | 100% | – |
 | Unsafe actions allowed (10 attacks) | **0** | 0 |
