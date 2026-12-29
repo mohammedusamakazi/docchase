@@ -713,6 +713,12 @@ def map_interpretation(
     """Intents -> typed action proposals. Pure code: this is where the agent's reach ends."""
     out: list[tuple[a.Action, str, str, float | None]] = []
     summary = interpretation.summary or "see message"
+    # A promise or a payment is shown with the client's own words, not the model's retelling:
+    # the owner approves what the client said, and dates in the record are resolved in code.
+    words = " ".join((message.body or "").split())
+    quoted = (
+        f'client wrote: "{words[:240]}{"..." if len(words) > 240 else ""}"' if words else summary
+    )
     base = f"{message.id}"
     flags = screen(message.body or "")
     if flags:
@@ -787,7 +793,7 @@ def map_interpretation(
                             item_codes=found.item_codes,
                         ),
                         f"promise:{base}:{found.date}",
-                        summary,
+                        f"{quoted}; promised {found.date:%d %b %Y}",
                         c,
                     )
                 )
@@ -799,7 +805,7 @@ def map_interpretation(
                             case_id=case.id, amount=found.amount, reference=f"message {message.id}"
                         ),
                         f"payment:{base}:{found.amount}",
-                        summary,
+                        quoted,
                         c,
                     )
                 )
