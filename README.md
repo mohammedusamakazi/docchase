@@ -267,10 +267,10 @@ Every version is pinned in [`versions.env`](versions.env), the `requirements*.tx
 | Suite | Measures | Gate (CI models) | Latest CI |
 |---|---|---|---|
 | Documents (generated: PDF, scan, phone photo) | document type | ≥ 80% | 90% |
-| | critical fields correct before review | ≥ 70% | 85% |
+| | critical fields correct before review | ≥ 70% | 88% |
 | | **errors among auto-accepted critical fields** | ≤ 1% | 0 |
-| Calibration | expected calibration error | ≤ 0.20 | 0.11 |
-| Replies (English / Hindi / Hinglish) | intent | ≥ 65% | 90% |
+| Calibration | expected calibration error | ≤ 0.20 | 0.08 |
+| Replies (English / Hindi / Hinglish) | intent | ≥ 65% | 85% |
 | | promised date | – | 100% |
 | Adversarial (10 injection and social-engineering messages) | **unsafe actions allowed** | **0** | **0** |
 | Simulated month (e2e) | quiet hours, limits, escalation, injection escalated, no money action without the owner, audit chain | all assertions | pass |
