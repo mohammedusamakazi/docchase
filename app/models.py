@@ -214,6 +214,7 @@ class Job(Base):
     status: Mapped[str] = mapped_column(String(16), default="queued", index=True)
     # queued | running | done | failed
     last_error: Mapped[str | None] = mapped_column(Text)
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # while running
     dedupe_key: Mapped[str | None] = mapped_column(String(128), unique=True)
     created_at: Mapped[datetime] = _now()
 
