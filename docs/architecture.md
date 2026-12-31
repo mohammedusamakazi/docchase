@@ -57,7 +57,7 @@ Sources for every diagram are in [`diagrams/`](diagrams/); the `diagrams` workfl
 |---|---|---|
 | Channels | `app/channels/` | WhatsApp Cloud API (signed webhooks, templates, media), e-mail (IMAP poll, SMTP send) |
 | API | `app/api/` | Webhooks, sign-in with roles, review queue, approvals, settings, reports, audit |
-| Worker | `app/worker.py`, `app/jobs.py` | Runs `tick()` on a timer, polls e-mail, processes inbound jobs with retries |
+| Worker | `app/worker.py`, `app/jobs.py` | Runs `tick()` on a timer, polls e-mail, processes inbound jobs with retries, takes over jobs whose worker died |
 | Orchestrator | `app/orchestrator.py` | Opens cases per period, decides reminders, routes documents and replies, maps intents to proposals |
 | Case state machine | `app/domain/cases.py` | Allowed transitions; everything else is an error |
 | Document pipeline | `app/documents/` | Read (QR, PDF text, OCR), printed labels and type keywords in code, extract with a local model, settle the type in code, validators, confidence |
@@ -139,7 +139,7 @@ stateDiagram-v2
 
 ## Data model
 
-`app/models.py` and `migrations/versions/0001_initial.py`. Main tables: `counterparties`, `cases`,
+`app/models.py` and `migrations/versions/`. Main tables: `counterparties`, `cases`,
 `case_items`, `messages`, `documents`, `corrections`, `proposals`, `model_calls`, `jobs`, `audit_log`,
 `settings` (kill switch, autonomy levels, demo clock). One install is one business: there is no tenant
 column ([ADR 0001](adr/0001-single-tenant-self-hosted.md)).
