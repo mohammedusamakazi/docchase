@@ -26,8 +26,12 @@ worker.run_once()
 
 @pytest.fixture(autouse=True)
 def empty_queue():
+    # These tests run the worker and clear the queue, so never let them loose on real data.
     with session_scope() as session:
-        session.execute(delete(Job))
+        for table in (Job, Case):
+            assert session.scalar(select(func.count()).select_from(table)) == 0, (
+                "use a test database"
+            )
     yield
     with session_scope() as session:
         session.execute(delete(Job))
@@ -100,6 +104,18 @@ def test_a_job_just_claimed_is_left_alone_even_if_the_demo_clock_jumps(handled):
         assert [job.id for job in jobs.claim(session, datetime.now(UTC))] == [job_id]
     with session_scope() as session:
         assert jobs.claim(session, datetime.now(UTC) + timedelta(days=30)) == []
+
+
+def test_a_job_left_by_an_old_version_is_recovered_after_the_grace_period(handled):
+    job_id = add_job(payload={}, status="running", attempts=1)  # claimed without a lease
+    worker.run_once()
+    assert handled == []  # the old worker may still be busy with it
+    lease = read_job(job_id).locked_until
+    assert lease is not None and lease > datetime.now(UTC) + timedelta(minutes=55)
+
+    expire_lease(job_id)
+    worker.run_once()
+    assert handled == [{}]
 
 
 def test_a_worker_that_lost_its_job_does_not_run_it():

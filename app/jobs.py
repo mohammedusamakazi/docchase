@@ -16,13 +16,14 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.models import Job
 
 MAX_ATTEMPTS = 5
 LEASE = timedelta(minutes=5)  # only has to cover the moment between claim() and start()
+UNLEASED_GRACE = timedelta(hours=1)
 
 
 def enqueue(
@@ -43,6 +44,13 @@ def enqueue(
 def claim(session: Session, now: datetime, limit: int = 5) -> list[Job]:
     """Due jobs, plus running jobs whose worker died."""
     clock = datetime.now(UTC)
+    # Versions before 0002 claim without a lease or a lock, and one may still be working during an
+    # upgrade. Give such a job time to finish, then treat it like any other.
+    session.execute(
+        update(Job)
+        .where(Job.status == "running", Job.locked_until.is_(None))
+        .values(locked_until=clock + UNLEASED_GRACE)
+    )
     jobs = list(
         session.execute(
             select(Job)

@@ -16,7 +16,8 @@ outbound actions by idempotency key.
 A claim is a five-minute lease in real time, and the worker holds a row lock on the job while it works.
 If the worker dies, the lock goes with its connection and the job is claimed again once the lease has
 expired. A slow job keeps its lock, so it is never run twice at once. A job that stops the worker on all
-5 attempts is marked as failed and escalated.
+5 attempts is marked as failed and escalated. Jobs claimed by a version without leases get an hour to
+finish, then are recovered the same way.
 
 *Change from the design proposal:* the proposal named Procrastinate for the queue. A 60-line job table
 does what this system needs (one worker type, at-least-once with dedupe keys) without another dependency

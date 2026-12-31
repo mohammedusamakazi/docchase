@@ -1,5 +1,8 @@
 """Lease on running jobs, so a job whose worker died is picked up again.
 
+Jobs already running get their lease from `jobs.claim`, which also covers an old worker that is still
+claiming jobs after this migration.
+
 Revision ID: 0002
 Revises: 0001
 """
@@ -15,9 +18,6 @@ depends_on = None
 
 def upgrade() -> None:
     op.add_column("jobs", sa.Column("locked_until", sa.DateTime(timezone=True)))
-    # Jobs already stuck are recovered too. The hour lets a worker of the old version, which does
-    # not lock its job, finish during a rolling upgrade.
-    op.execute("UPDATE jobs SET locked_until = now() + interval '1 hour' WHERE status = 'running'")
 
 
 def downgrade() -> None:
